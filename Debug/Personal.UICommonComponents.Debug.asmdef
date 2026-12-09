@@ -1,6 +1,6 @@
 {
     "name": "Personal.UICommonComponents.Debug",
-    "rootNamespace": "",
+    "rootNamespace": "UICommonComponents.Debugging",
     "references": [
         "GUID:8282fcf9d30fe1a4fa8c02e13e31055f"
     ],

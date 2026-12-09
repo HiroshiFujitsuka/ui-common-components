@@ -1,6 +1,6 @@
 {
     "name": "Personal.UICommonComponents.Editor",
-    "rootNamespace": "",
+    "rootNamespace": "UICommonComponents.Editor",
     "references": [
         "GUID:8282fcf9d30fe1a4fa8c02e13e31055f"
     ],
