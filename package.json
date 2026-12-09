@@ -1,0 +1,7 @@
+{
+  "name": "com.personal.ui-common-components",
+  "version": "1.0.0",
+  "displayName": "UI Common Components",
+  "description": "UI用の汎用コンポーネント集",
+  "unity": "6000.3"
+}
