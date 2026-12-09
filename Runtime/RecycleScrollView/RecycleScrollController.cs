@@ -9,13 +9,14 @@ namespace UICommonComponents
     /// </summary>
     /// <typeparam name="TData">表示するデータの型。</typeparam>
     /// <typeparam name="TCell">セルプレハブに付いているコンポーネントの型。</typeparam>
-    public abstract class RecycleScrollController<TData, TCell>
+    public abstract class RecycleScrollController<TData, TCell> : IDisposable
         where TCell : Component
     {
         private RecycleScrollView _view;
         private IReadOnlyList<TData> _dataList;
         private TCell[] _cells = Array.Empty<TCell>();
         private readonly Action<int> _snappedHandler;
+        private readonly Action _detachHandler;
 
         /// <summary>
         /// コントローラーを生成し、指定した View に接続する。
@@ -32,7 +33,8 @@ namespace UICommonComponents
             // デリゲートは接続時に1回だけ生成する
             _snappedHandler = HandleSnapped;
             _view = view;
-            view.Attach(new RecycleScrollBinding(CreateCell, BindCell, Detach));
+            _detachHandler = Detach;
+            view.Attach(new RecycleScrollBinding(CreateCell, BindCell, _detachHandler));
             view.Snapped += _snappedHandler;
         }
 
@@ -89,6 +91,22 @@ namespace UICommonComponents
             {
                 _view.ScrollToIndex(index, animated);
             }
+        }
+
+        /// <summary>
+        /// View から切り離し、データリストとイベント購読を解放する。何度呼んでも安全。
+        /// 一度も有効化されていない View を破棄する場合など、View の OnDestroy が呼ばれない場面で使用する。
+        /// 既に別のコントローラーが接続されている場合、その接続には影響しない。
+        /// </summary>
+        public void Dispose()
+        {
+            if (_view != null)
+            {
+                _view.Detach(_detachHandler);
+            }
+
+            // View が既に破棄・差し替え済みの場合も含め、ここで確実に解放する
+            Detach();
         }
 
         /// <summary>

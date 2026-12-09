@@ -12,13 +12,15 @@ namespace UICommonComponents.Editor
         private const string ColumnCountName = "_columnCount";
         private const string LoopModeName = "_loopMode";
 
-        /// <inheritdoc />
+        /// <summary>
+        /// インスペクターを描画する。列数が 2 以上の場合は Loop Mode を Finite 固定で無効表示にする。
+        /// </summary>
         public override void OnInspectorGUI()
         {
             serializedObject.Update();
 
-            var columnCount = serializedObject.FindProperty(ColumnCountName);
-            var property = serializedObject.GetIterator();
+            SerializedProperty columnCount = serializedObject.FindProperty(ColumnCountName);
+            SerializedProperty property = serializedObject.GetIterator();
             var enterChildren = true;
             while (property.NextVisible(enterChildren))
             {

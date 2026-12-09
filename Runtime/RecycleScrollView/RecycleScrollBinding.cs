@@ -9,7 +9,7 @@ namespace UICommonComponents
     /// </summary>
     internal readonly struct RecycleScrollBinding
     {
-        /// <summary>セル生成直後に1回だけ呼ばれる（cellIndex, セルの RectTransform）。</summary>
+        /// <summary>セル生成直後に1回だけ呼ばれる（cellIndex, セルの RectTransform）。バインディング接続時には、既に生成済みのプール内の全セルについても改めて呼ばれる。</summary>
         internal readonly Action<int, RectTransform> OnCellCreated;
 
         /// <summary>セルの内容更新を要求する（cellIndex, dataIndex）。</summary>

@@ -14,7 +14,12 @@ namespace UICommonComponents.Debug
         {
         }
 
-        /// <inheritdoc />
+        /// <summary>
+        /// セルの内容を更新する。番号とデータ文字列をセルに表示する。
+        /// </summary>
+        /// <param name="cell">更新対象のセル。</param>
+        /// <param name="dataIndex">データインデックス。</param>
+        /// <param name="data">表示するデータ。</param>
         protected override void UpdateCell(RecycleScrollDemoCell cell, int dataIndex, string data)
         {
             cell.Set(dataIndex, dataIndex + ": " + data);

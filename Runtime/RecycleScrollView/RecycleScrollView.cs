@@ -98,6 +98,13 @@ namespace UICommonComponents
         private PointerEventData _lastDragEvent;
         private bool _isRepositioning;
         private bool _isUpdating;
+        private bool _inBindPass;
+        private bool _restartRequested;
+        private bool _hasDeferredRefresh;
+        private int _deferredDataCount;
+        private bool _hasPendingScroll;
+        private int _pendingScrollIndex;
+        private bool _pendingScrollAnimated;
         private bool _velocityFixPending;
         private Vector2 _savedVelocity;
         private bool _snapPending;
@@ -122,13 +129,21 @@ namespace UICommonComponents
                     return -1;
                 }
 
-                var row = Mathf.FloorToInt((GetScrollPosition() - _padStart - _rowSize) / _rowStep) + 1;
-                if (_isInfinite)
+                var scroll = GetScrollPosition();
+                var row = Mathf.FloorToInt((scroll - _padStart - _rowSize) / _rowStep) + 1;
+                if (!_isInfinite)
                 {
-                    return Mod(row, _rowCount);
+                    row = Mathf.Clamp(row, 0, _rowCount - 1);
                 }
 
-                return Mathf.Clamp(row, 0, _rowCount - 1) * _cols;
+                // ビューポートと交差する行が無い場合は -1
+                var rowStart = _padStart + (row * _rowStep);
+                if (rowStart >= scroll + _viewportLength || rowStart + _rowSize <= scroll)
+                {
+                    return -1;
+                }
+
+                return _isInfinite ? Mod(row, _rowCount) : row * _cols;
             }
         }
 
@@ -168,8 +183,28 @@ namespace UICommonComponents
                 return;
             }
 
+            if (_inBindPass)
+            {
+                // セル更新コールバック内からの呼び出しは、実行中のパスの後に反映する
+                _deferredDataCount = Mathf.Max(0, dataCount);
+                _hasDeferredRefresh = true;
+                _restartRequested = true;
+                return;
+            }
+
             _dataCount = Mathf.Max(0, dataCount);
             RebuildLayout();
+        }
+
+        /// <summary>
+        /// 指定した OnDetached を持つバインディングが現在接続されている場合のみ切り離す。
+        /// </summary>
+        internal void Detach(Action onDetachedToken)
+        {
+            if (_hasBinding && _binding.OnDetached == onDetachedToken)
+            {
+                DetachBinding();
+            }
         }
 
         private void DetachBinding()
@@ -178,6 +213,11 @@ namespace UICommonComponents
             {
                 return;
             }
+
+            // 古いバインディングのスナップ・補間・保留中のスクロール要求を破棄する
+            CancelAnimation();
+            _snapPending = false;
+            _hasPendingScroll = false;
 
             var detached = _binding.OnDetached;
             _binding = default;
@@ -205,7 +245,20 @@ namespace UICommonComponents
                 RebuildLayout();
             }
 
-            if (!_layoutValid || _dataCount <= 0 || !_canScroll)
+            if (!_layoutValid)
+            {
+                // ビューポートのレイアウト待ちの場合は、最新の要求を保持してレイアウト確定後に適用する
+                if (_pendingRebuild)
+                {
+                    _hasPendingScroll = true;
+                    _pendingScrollIndex = index;
+                    _pendingScrollAnimated = animated;
+                }
+
+                return;
+            }
+
+            if (_dataCount <= 0 || !_canScroll)
             {
                 return;
             }
@@ -216,8 +269,8 @@ namespace UICommonComponents
             if (_isInfinite)
             {
                 var wrapped = Mod(index, _rowCount);
-                var currentRow = Mathf.RoundToInt((currentScroll - GetAlignedScroll(0)) / _rowStep);
-                var cycles = Mathf.RoundToInt((currentRow - wrapped) / (float)_rowCount);
+                var currentRow = (currentScroll - GetAlignedScroll(0)) / _rowStep;
+                var cycles = Mathf.RoundToInt((currentRow - wrapped) / _rowCount);
                 row = wrapped + (cycles * _rowCount);
                 target = GetAlignedScroll(row);
             }
@@ -229,6 +282,7 @@ namespace UICommonComponents
 
             CancelAnimation();
             _snapPending = false;
+            _velocityFixPending = false;
 
             if (!animated || _scrollToDuration <= 0f)
             {
@@ -342,7 +396,10 @@ namespace UICommonComponents
             UpdateVisibleCells(false);
         }
 
-        /// <inheritdoc />
+        /// <summary>
+        /// ドラッグ開始時に呼ばれる。実行中の補間アニメーションとスナップ待ちを取り消す。
+        /// </summary>
+        /// <param name="eventData">ポインターイベント。</param>
         public void OnBeginDrag(PointerEventData eventData)
         {
             _isDragging = true;
@@ -351,13 +408,19 @@ namespace UICommonComponents
             CancelAnimation();
         }
 
-        /// <inheritdoc />
+        /// <summary>
+        /// ドラッグ中に呼ばれる。無限スクロールの巻き戻し時にドラッグ基準位置を補正するため、最新のイベントを記録する。
+        /// </summary>
+        /// <param name="eventData">ポインターイベント。</param>
         public void OnDrag(PointerEventData eventData)
         {
             _lastDragEvent = eventData;
         }
 
-        /// <inheritdoc />
+        /// <summary>
+        /// ドラッグ終了時に呼ばれる。慣性速度がしきい値以下になったときのスナップを予約する。
+        /// </summary>
+        /// <param name="eventData">ポインターイベント。</param>
         public void OnEndDrag(PointerEventData eventData)
         {
             _isDragging = false;
@@ -442,10 +505,18 @@ namespace UICommonComponents
             {
                 _isUpdating = false;
             }
+
+            if (_layoutValid && _hasPendingScroll)
+            {
+                // レイアウト確定前に要求されたスクロールを適用する
+                _hasPendingScroll = false;
+                ScrollToIndex(_pendingScrollIndex, _pendingScrollAnimated);
+            }
         }
 
         private void CalculateLayout()
         {
+            var wasInfinite = _isInfinite;
             _layoutValid = false;
             _pendingRebuild = false;
 
@@ -462,7 +533,8 @@ namespace UICommonComponents
             }
 
             _cols = Mathf.Max(1, _columnCount);
-            _rowCount = (_dataCount + _cols - 1) / _cols;
+            // 件数が int.MaxValue 近くでもオーバーフローしないよう、商＋剰余の有無で算出する
+            _rowCount = (_dataCount / _cols) + ((_dataCount % _cols) != 0 ? 1 : 0);
 
             var rowGap = _isVertical ? _spacing.y : _spacing.x;
             var crossGap = _isVertical ? _spacing.x : _spacing.y;
@@ -544,6 +616,21 @@ namespace UICommonComponents
             }
 
             _layoutValid = true;
+
+            if (_animActive)
+            {
+                // 再構築で補間の目的地が無効になった場合は取り消し、有効な場合は範囲内に収める
+                if (!_canScroll || _isInfinite != wasInfinite)
+                {
+                    CancelAnimation();
+                    _snapPending = false;
+                }
+                else if (!_isInfinite)
+                {
+                    _animFrom = Mathf.Clamp(_animFrom, 0f, _maxScroll);
+                    _animTo = Mathf.Clamp(_animTo, 0f, _maxScroll);
+                }
+            }
         }
 
         private bool TryResolveCellSize()
@@ -683,6 +770,55 @@ namespace UICommonComponents
 
         private void UpdateVisibleCells(bool force)
         {
+            if (_inBindPass)
+            {
+                // セル更新コールバック内からの要求は、実行中のパスを中断して最新の状態で再実行する
+                _restartRequested = true;
+                return;
+            }
+
+            _inBindPass = true;
+            try
+            {
+                var pass = force;
+                var guard = 0;
+                do
+                {
+                    _restartRequested = false;
+                    if (_hasDeferredRefresh)
+                    {
+                        _hasDeferredRefresh = false;
+                        _dataCount = _deferredDataCount;
+                        CalculateLayout();
+                        if (_layoutValid)
+                        {
+                            EnsurePool();
+                        }
+                        else
+                        {
+                            HideAllCells();
+                        }
+
+                        pass = true;
+                    }
+
+                    BindPass(pass);
+                    if (_restartRequested)
+                    {
+                        pass = true;
+                    }
+                }
+                while (_restartRequested && ++guard < 8);
+                _restartRequested = false;
+            }
+            finally
+            {
+                _inBindPass = false;
+            }
+        }
+
+        private void BindPass(bool force)
+        {
             if (!_layoutValid || !_hasBinding || _dataCount <= 0 || _poolRows <= 0)
             {
                 return;
@@ -731,10 +867,10 @@ namespace UICommonComponents
                     }
                 }
 
-                for (var row = first; row <= last; row++)
+                for (var row = first; row <= last && !_restartRequested; row++)
                 {
                     var slot = Mod(row, _poolRows);
-                    for (var col = 0; col < _cols; col++)
+                    for (var col = 0; col < _cols && !_restartRequested; col++)
                     {
                         var cellIndex = (slot * _cols) + col;
                         if (_cellRow[cellIndex] == row && !force)
@@ -872,6 +1008,13 @@ namespace UICommonComponents
             _scrollRect.inertia = _savedInertia;
             if (_animIsSnap)
             {
+                // 通知前に最終位置のウィンドウを確定させる
+                if (_isInfinite)
+                {
+                    RewindIfNeeded();
+                }
+
+                UpdateVisibleCells(false);
                 RaiseSnapped(_animRow);
             }
         }

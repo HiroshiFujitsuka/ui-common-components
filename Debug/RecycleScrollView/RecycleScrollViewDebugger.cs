@@ -77,7 +77,8 @@ namespace UICommonComponents.Debug
             _shownCount = _dataList.Count;
             _shownFirst = first;
             _shownSnapped = _lastSnapped;
-            _statusText.text = "Count: " + _shownCount + "\nFirstVisible: " + first + "\nLastSnapped: " + _lastSnapped;
+            // GC Alloc を避けるため、書式引数を渡して TMP 内部のバッファで組み立てる
+            _statusText.SetText("Count: {0}\nFirstVisible: {1}\nLastSnapped: {2}", _shownCount, first, _lastSnapped);
         }
 
         private void AddItems(int count)
@@ -140,19 +141,19 @@ namespace UICommonComponents.Debug
 
             _statusText = CreateText(panel.transform, string.Empty, RowHeight * 2f);
 
-            var dataRow = CreateRow(panel.transform);
+            Transform dataRow = CreateRow(panel.transform);
             CreateButton(dataRow, "+10", () => AddItems(10));
             CreateButton(dataRow, "-10", () => RemoveItems(10));
             CreateButton(dataRow, "Refresh", () => _controller.Refresh());
 
             _indexText = CreateText(panel.transform, "Index: 0", RowHeight);
-            var stepRow = CreateRow(panel.transform);
+            Transform stepRow = CreateRow(panel.transform);
             CreateButton(stepRow, "-10", () => AddJumpIndex(-10));
             CreateButton(stepRow, "-1", () => AddJumpIndex(-1));
             CreateButton(stepRow, "+1", () => AddJumpIndex(1));
             CreateButton(stepRow, "+10", () => AddJumpIndex(10));
 
-            var jumpRow = CreateRow(panel.transform);
+            Transform jumpRow = CreateRow(panel.transform);
             CreateButton(jumpRow, "Jump", () => _controller.ScrollToIndex(_jumpIndex, false));
             CreateButton(jumpRow, "Animate", () => _controller.ScrollToIndex(_jumpIndex, true));
         }
