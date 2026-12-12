@@ -57,7 +57,15 @@ namespace UICommonComponents
             _list.Clear();
             for (var i = targets.Length - 1; i >= 0; i--)
             {
-                targets[i].Dispose();
+                var target = targets[i];
+
+                // 破棄済みの Unity オブジェクトも null として扱う
+                if (target == null || (target is UnityEngine.Object unityObject && unityObject == null))
+                {
+                    continue;
+                }
+
+                target.Dispose();
             }
         }
     }

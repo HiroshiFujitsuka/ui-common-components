@@ -29,6 +29,22 @@ namespace UICommonComponents
         }
 
         /// <summary>
+        /// ダイアログ全体の <see cref="UnityEngine.CanvasGroup"/>。開閉アニメーションで alpha を操作できる。
+        /// </summary>
+        public CanvasGroup CanvasGroup
+        {
+            get
+            {
+                if (_canvasGroup == null)
+                {
+                    _canvasGroup = GetComponent<CanvasGroup>();
+                }
+
+                return _canvasGroup;
+            }
+        }
+
+        /// <summary>
         /// このダイアログを閉じるように要求する。
         /// </summary>
         public void Close()
@@ -45,19 +61,15 @@ namespace UICommonComponents
 
         internal void SetInputEnabled(bool isEnabled)
         {
-            if (_canvasGroup == null)
-            {
-                _canvasGroup = GetComponent<CanvasGroup>();
-            }
-
             // interactable はボタンの見た目が変わるため、レイキャストのみ切り替える
-            _canvasGroup.blocksRaycasts = isEnabled;
+            CanvasGroup.blocksRaycasts = isEnabled;
         }
 
         internal void Release()
         {
             CloseRequested = null;
             AnimationTarget.localScale = Vector3.one;
+            CanvasGroup.alpha = 1f;
             OnReleased();
         }
     }

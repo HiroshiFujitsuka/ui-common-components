@@ -2,13 +2,12 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace UICommonComponents
 {
     /// <summary>
     /// ダイアログの表示順を管理し、最前面の1件だけを表示するシングルトン。
-    /// ダイアログ用の Canvas（またはその子）に付けて、シーンに1つだけ配置する。シーン上に EventSystem が必要。
+    /// シーンに1つだけ配置し、スコープごとの生成先とタップ防止用オブジェクトを設定する。シーン上に EventSystem が必要。
     /// このオブジェクトは非アクティブにしないこと。
     /// </summary>
     [AddComponentMenu("UI Common Components/DialogStack")]
@@ -16,17 +15,15 @@ namespace UICommonComponents
     public sealed class DialogStack : MonoBehaviour
     {
         private const int ExecutionOrder = -100;
-        private const float BlockerAlpha = 0.5f;
 
-        [SerializeField] private RectTransform _dialogRoot;
+        [SerializeField] private RectTransform _sceneRoot;
+        [SerializeField] private RectTransform _globalRoot;
         [SerializeField] private RectTransform _blocker;
-        [SerializeField] private bool _dontDestroyOnLoad = true;
 
         private readonly List<DialogController> _sceneDialogs = new List<DialogController>();
         private readonly List<DialogController> _globalDialogs = new List<DialogController>();
         private DialogController _shown;
-        private bool _isTransitioning;
-        private int _generation;
+        private object _transition; // 実行中の表示切り替えの識別子。停止中は null
         private bool _isDestroyed;
 
         /// <summary>
@@ -40,11 +37,6 @@ namespace UICommonComponents
         public int Count
         {
             get { return _sceneDialogs.Count + _globalDialogs.Count; }
-        }
-
-        internal Transform Root
-        {
-            get { return _dialogRoot; }
         }
 
         private DialogController Front
@@ -83,6 +75,12 @@ namespace UICommonComponents
             CloseAll(DialogScope.Global);
         }
 
+        internal void Attach(DialogViewBase view, DialogScope scope)
+        {
+            var root = scope == DialogScope.Global ? _globalRoot : _sceneRoot;
+            view.transform.SetParent(root, false);
+        }
+
         internal void Open(DialogController dialog)
         {
             GetDialogs(dialog.Scope).Add(dialog);
@@ -109,8 +107,7 @@ namespace UICommonComponents
             GetDialogs(dialog.Scope).Remove(dialog);
             if (dialog == _shown)
             {
-                _generation++;
-                _isTransitioning = false;
+                _transition = null;
                 _shown = null;
             }
 
@@ -127,24 +124,14 @@ namespace UICommonComponents
                 return;
             }
 
+            if (_sceneRoot == null || _globalRoot == null || _blocker == null)
+            {
+                UnityEngine.Debug.LogError("DialogStack の Scene Root、Global Root、Blocker をすべて設定してください。", this);
+                return;
+            }
+
             Instance = this;
-            if (_dialogRoot == null)
-            {
-                _dialogRoot = (RectTransform)transform;
-            }
-
-            if (_blocker == null)
-            {
-                _blocker = CreateBlocker(_dialogRoot);
-            }
-
             _blocker.gameObject.SetActive(false);
-
-            if (_dontDestroyOnLoad)
-            {
-                // DontDestroyOnLoad はルートのオブジェクトにのみ適用できる
-                DontDestroyOnLoad(transform.root.gameObject);
-            }
         }
 
         private void OnDestroy()
@@ -156,7 +143,13 @@ namespace UICommonComponents
             }
 
             _isDestroyed = true;
-            _generation++;
+            _transition = null;
+
+            // Blocker はこのオブジェクトの外に置けるため、残らないように非表示にする
+            if (_blocker != null)
+            {
+                _blocker.gameObject.SetActive(false);
+            }
 
             var dialogs = new List<DialogController>(_sceneDialogs);
             dialogs.AddRange(_globalDialogs);
@@ -175,21 +168,6 @@ namespace UICommonComponents
                 dialog.MarkCloseRequested();
                 dialog.Finish();
             }
-        }
-
-        private static RectTransform CreateBlocker(Transform parent)
-        {
-            var gameObject = new GameObject("DialogBlocker", typeof(RectTransform), typeof(Image));
-
-            var rectTransform = (RectTransform)gameObject.transform;
-            rectTransform.SetParent(parent, false);
-            rectTransform.anchorMin = Vector2.zero;
-            rectTransform.anchorMax = Vector2.one;
-            rectTransform.offsetMin = Vector2.zero;
-            rectTransform.offsetMax = Vector2.zero;
-
-            gameObject.GetComponent<Image>().color = new Color(0f, 0f, 0f, BlockerAlpha);
-            return rectTransform;
         }
 
         private static bool Step(IEnumerator animation)
@@ -213,18 +191,17 @@ namespace UICommonComponents
         private void StartTransition()
         {
             // 実行中の場合は、ループ内で最新の状態が反映される
-            if (!_isDestroyed && !_isTransitioning)
+            if (!_isDestroyed && _transition == null)
             {
-                StartCoroutine(Transition(_generation));
+                _transition = new object();
+                StartCoroutine(Transition(_transition));
             }
         }
 
-        private IEnumerator Transition(int generation)
+        private IEnumerator Transition(object transition)
         {
-            _isTransitioning = true;
-
-            // generation が変わった場合は、破棄や即時クローズで打ち切られている
-            while (generation == _generation)
+            // _transition が変わった場合は、破棄や即時クローズで打ち切られている
+            while (transition == _transition)
             {
                 var front = Front;
                 if (_shown == front)
@@ -236,12 +213,12 @@ namespace UICommonComponents
                 {
                     var hiding = _shown;
                     var close = hiding.Hide();
-                    while (generation == _generation && Step(close))
+                    while (transition == _transition && Step(close))
                     {
                         yield return close.Current;
                     }
 
-                    if (generation != _generation)
+                    if (transition != _transition)
                     {
                         yield break;
                     }
@@ -258,17 +235,18 @@ namespace UICommonComponents
 
                 // タップ防止用オブジェクトを、表示するダイアログの直後ろに置く
                 _shown = front;
+                _blocker.SetParent(front.View.transform.parent, false);
                 _blocker.gameObject.SetActive(true);
                 _blocker.SetAsLastSibling();
                 front.View.transform.SetAsLastSibling();
 
                 var open = front.Show();
-                while (generation == _generation && front == Front && Step(open))
+                while (transition == _transition && front == Front && Step(open))
                 {
                     yield return open.Current;
                 }
 
-                if (generation != _generation)
+                if (transition != _transition)
                 {
                     yield break;
                 }
@@ -280,9 +258,9 @@ namespace UICommonComponents
                 }
             }
 
-            if (generation == _generation)
+            if (transition == _transition)
             {
-                _isTransitioning = false;
+                _transition = null;
                 if (_shown == null)
                 {
                     _blocker.gameObject.SetActive(false);

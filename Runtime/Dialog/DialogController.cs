@@ -105,7 +105,7 @@ namespace UICommonComponents
         {
             View.gameObject.SetActive(true);
             View.SetInputEnabled(false);
-            return _animation.PlayOpen(View.AnimationTarget);
+            return _animation.PlayOpen(View);
         }
 
         public void CompleteShow()
@@ -116,7 +116,7 @@ namespace UICommonComponents
         public IEnumerator Hide()
         {
             View.SetInputEnabled(false);
-            return _animation.PlayClose(View.AnimationTarget);
+            return _animation.PlayClose(View);
         }
 
         public void CompleteHide()

@@ -46,7 +46,7 @@ namespace UICommonComponents
             var stack = DialogStack.Instance;
             if (stack == null)
             {
-                throw new InvalidOperationException("DialogStack がシーンに配置されていません。");
+                throw new InvalidOperationException("DialogStack がシーンに配置されていないか、設定が不足しています。");
             }
 
             var view = _pool.Get();
@@ -57,7 +57,7 @@ namespace UICommonComponents
                 view = _pool.Get();
             }
 
-            view.transform.SetParent(stack.Root, false);
+            stack.Attach(view, scope);
 
             DialogController dialog = null;
             dialog = new DialogController(stack, view, scope, _animation, released =>
@@ -117,7 +117,7 @@ namespace UICommonComponents
         private TView CreateView()
         {
             // Awake を setup より先に実行するため、生成してから非表示にする
-            var view = Object.Instantiate(_prefab, DialogStack.Instance.Root, false);
+            var view = Object.Instantiate(_prefab);
             view.gameObject.SetActive(false);
             return view;
         }

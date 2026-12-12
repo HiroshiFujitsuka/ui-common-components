@@ -1,10 +1,10 @@
 using System.Collections;
 using UnityEngine;
 
-namespace UICommonComponents
+namespace UICommonComponents.Debug
 {
     /// <summary>
-    /// スケールを変化させる標準の開閉アニメーション。<c>Time.timeScale</c> の影響を受けない。
+    /// スケールを変化させる開閉アニメーションの実装例。<c>Time.timeScale</c> の影響を受けない。
     /// </summary>
     public sealed class ScaleDialogAnimation : IDialogAnimation
     {
@@ -12,14 +12,16 @@ namespace UICommonComponents
         private const float CloseDuration = 0.2f;
 
         /// <inheritdoc />
-        public IEnumerator PlayOpen(RectTransform target)
+        public IEnumerator PlayOpen(DialogViewBase view)
         {
-            return Scale(target, Vector3.zero, Vector3.one, OpenDuration);
+            return Scale(view.AnimationTarget, Vector3.zero, Vector3.one, OpenDuration);
         }
 
         /// <inheritdoc />
-        public IEnumerator PlayClose(RectTransform target)
+        public IEnumerator PlayClose(DialogViewBase view)
         {
+            var target = view.AnimationTarget;
+
             // 開く途中で閉じた場合に備え、現在のスケールから縮小する
             return Scale(target, target.localScale, Vector3.zero, CloseDuration);
         }

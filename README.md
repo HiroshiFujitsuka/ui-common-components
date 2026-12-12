@@ -20,14 +20,20 @@ Unity用の汎用UIスクリプト集
 
 ```
 DialogCanvas          Canvas / CanvasScaler / GraphicRaycaster / DialogStack
-└ DialogBlocker       Image（半透明の黒、画面全体）
+├ SceneDialogRoot     RectTransform（画面全体）
+│ └ DialogBlocker     Image（半透明の黒、画面全体、非アクティブでよい）
+└ GlobalDialogRoot    RectTransform（画面全体）
 ```
 
-| DialogStack の項目 | 内容 | 未設定の場合 |
-| --- | --- | --- |
-| Dialog Root | ダイアログを配置する親 | 自身の `RectTransform` |
-| Blocker | タップ防止用オブジェクト（Dialog Root の直下） | 半透明の黒を自動生成 |
-| Dont Destroy On Load | シーンを切り替えても残す（ルートのオブジェクトごと残る） | 有効 |
+| DialogStack の項目 | 内容 |
+| --- | --- |
+| Scene Root | `DialogScope.Scene` のダイアログを配置する親 |
+| Global Root | `DialogScope.Global` のダイアログを配置する親 |
+| Blocker | タップ防止用オブジェクト。表示中のダイアログと同じ親へ移動する |
+
+- すべて必須。未設定がある場合はエラーを出し、`DialogStack.Instance` は null のままになる。
+- Global Root は Scene Root より手前に描画されるように配置する。間にフェードなどを挟む場合は、`Global Root > フェード > Scene Root` の順にする（Canvas を分ける場合は、それぞれに `GraphicRaycaster` が必要）。
+- `DialogStack` は `DontDestroyOnLoad` を行わない。常駐させる場合は、配置するシーンを常駐させる。
 
 - 他の UI より手前に表示されるように、Canvas の `Sort Order` を大きくする（テストシーンは 1000）。
 - 2つ目以降の `DialogStack` は警告を出して破棄する。
@@ -37,12 +43,14 @@ DialogCanvas          Canvas / CanvasScaler / GraphicRaycaster / DialogStack
 1. ルートは画面全体に広がる `RectTransform` とし、`DialogViewBase` の継承コンポーネントを付ける。
 2. `Animation Target` に、拡大縮小する子オブジェクト（ウィンドウ）を設定する。未設定の場合はルートが対象。
 
+開閉アニメーションは `IDialogAnimation` を各プロジェクトで実装する（下の「開閉アニメーション」を参照）。
+
 `MessageDialogView` を使う場合は `Message Text`（TMP）と `Ok Button` も設定する。製品用のプレハブは各プロジェクトで用意する（`Debug/Dialog/MessageDialog.prefab` は確認用）。
 
 ### 使い方
 ```csharp
 // DialogStack をシーンに配置しておく。ビルダーは内部で DialogStack.Instance を使う
-var messageBuilder = new DialogBuilder<MessageDialogView>(messagePrefab, new ScaleDialogAnimation());
+var messageBuilder = new DialogBuilder<MessageDialogView>(messagePrefab, new MyDialogAnimation()); // IDialogAnimation の実装
 
 IDialogHandle handle = messageBuilder.Build(DialogScope.Scene, view =>
 {
@@ -89,6 +97,32 @@ flow.Add(countBuilder.Build(DialogScope.Scene, count =>
             confirm.OkClicked += flow.Dispose))));
 ```
 
+### 開閉アニメーション
+ゲームに合わせて `IDialogAnimation` を実装する。引数の `DialogViewBase` から、`AnimationTarget` と `CanvasGroup`（alpha）を操作できる。
+
+```csharp
+public sealed class FadeDialogAnimation : IDialogAnimation
+{
+    public IEnumerator PlayOpen(DialogViewBase view) => Fade(view.CanvasGroup, 0f, 1f);
+
+    public IEnumerator PlayClose(DialogViewBase view) => Fade(view.CanvasGroup, view.CanvasGroup.alpha, 0f);
+
+    private static IEnumerator Fade(CanvasGroup group, float from, float to)
+    {
+        for (var elapsed = 0f; elapsed < 0.2f; elapsed += Time.unscaledDeltaTime)
+        {
+            group.alpha = Mathf.Lerp(from, to, elapsed / 0.2f);
+            yield return null;
+        }
+
+        group.alpha = to;
+    }
+}
+```
+
+- 開くアニメーションは途中で打ち切られることがある。また View は再表示されるため、開くアニメーションでは開始状態を必ず設定する。
+- スケールを使う実装例は `Debug/Dialog/ScaleDialogAnimation.cs`（Debug アセンブリのため、リリースビルドには含まれない）。
+
 ### 仕様
 - 表示順は `DialogScope.Global` が `DialogScope.Scene` より前。同じスコープでは後から追加したものが前。
 - 背面になったダイアログは非表示になり、状態を保ったまま待つ。前面に戻ると開くアニメーションを再生する。
@@ -96,7 +130,6 @@ flow.Add(countBuilder.Build(DialogScope.Scene, count =>
 - View はビルダーがプールする。閉じた後に View の参照を保持しないこと。
 - `builder.Dispose()` と `DialogStack` の破棄では、対象のダイアログを演出なしで閉じる。
 - `Build` は `DialogStack` の `Awake` より後に呼ぶ。配置されていない場合は `InvalidOperationException` になる。
-- アニメーションは `IDialogAnimation` を実装して差し替えられる。標準の `ScaleDialogAnimation` は 0.2 秒で、`Time.timeScale` の影響を受けない。
 - Android の戻るボタンと、キーボード・ゲームパッドのフォーカス制御には対応していない。
 - 動作確認は `Debug/Dialog/DialogTest.unity` を再生する。
 
