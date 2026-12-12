@@ -25,9 +25,10 @@
 ## 依存関係のルール（ビルドエラー防止）
 - **単方向依存の徹底**: `Editor` と `Debug` は `Runtime` を参照してよいが、**`Runtime` から `Editor` や `Debug` を参照することは絶対に禁止**（本番ビルド時にコンパイルエラーになるため）。
 - サブモジュール外の `Assets/` 配下にあるスクリプトやアセットを直接参照しないこと。
-- **外部パッケージ（UniTask 等）の利用**:
-  - `UniTask` などの外部UPMパッケージは使用可能とする。
-  - 外部パッケージの機能を新しく利用する際は、該当する `.asmdef`（`Personal.UICommonComponents.Runtime.asmdef` 等）の `references` にそのアセンブリを追加し、必要に応じて `package.json` の `dependencies` にも記載・案内すること。
+- **外部アセット・外部パッケージは使用しない**:
+  - `UniTask`、`DOTween` などのサードパーティ製アセットやパッケージに依存しないこと。
+  - Unity本体の機能と Unity公式パッケージ（uGUI、TextMeshPro 等）は使用可能とする。
+  - Unity公式パッケージの機能を新しく利用する際は、該当する `.asmdef`（`Personal.UICommonComponents.Runtime.asmdef` 等）の `references` にそのアセンブリを追加し、必要に応じて `package.json` の `dependencies` にも記載すること。
 
 ## コーディング規約（Microsoft公式 C# コーディング規則準拠）
 Microsoft標準の C# Coding Conventions に厳密に従って記述すること。
@@ -51,7 +52,7 @@ Microsoft標準の C# Coding Conventions に厳密に従って記述すること
   - Unityのインスペクターに公開する変数は `public` フィールドではなく `[SerializeField] private` を使用し、外部公開が必要な場合はプロパティを定義する。
 - **パフォーマンス配慮**:
   - `Update()` などの毎フレーム処理内での `GetComponent` 呼び出しやメモリアロケーション（GC Alloc）を避ける。
-  - 非同期処理では `async void` を避け、原則として `UniTask` または `UniTaskVoid` と `CancellationToken`（`destroyCancellationToken` 等）を適切に使用する。
+  - 非同期処理では `async void` を避け、コルーチンまたは `UnityEngine.Awaitable` と `CancellationToken`（`destroyCancellationToken` 等）を適切に使用する。
 
 ## Unity固有のファイル管理ルール
 - **`.meta` ファイルの扱い**:
