@@ -15,6 +15,14 @@ namespace UICommonComponents
         private readonly IDialogAnimation _animation;
         private Action<DialogViewBase> _releaseView;
 
+        /// <summary>
+        /// View の閉じる要求を受け取るコントローラーを生成する。
+        /// </summary>
+        /// <param name="stack">表示順を管理するスタック。</param>
+        /// <param name="view">表示する View。</param>
+        /// <param name="scope">ダイアログのスコープ。</param>
+        /// <param name="animation">開閉アニメーション。</param>
+        /// <param name="releaseView">閉じ終わった View を返却する処理。</param>
         public DialogController(
             DialogStack stack,
             DialogViewBase view,
@@ -30,14 +38,25 @@ namespace UICommonComponents
             view.CloseRequested += Close;
         }
 
+        /// <inheritdoc />
         public event Action Closed;
 
+        /// <summary>
+        /// 管理している View。閉じ終わった後は null。
+        /// </summary>
         public DialogViewBase View { get; private set; }
 
+        /// <summary>
+        /// ダイアログのスコープ。
+        /// </summary>
         public DialogScope Scope { get; }
 
+        /// <summary>
+        /// 閉じることが要求された場合は true。閉じる演出中も含む。
+        /// </summary>
         public bool IsCloseRequested { get; private set; }
 
+        /// <inheritdoc />
         public bool IsClosed { get; private set; }
 
         object IEnumerator.Current
@@ -45,6 +64,7 @@ namespace UICommonComponents
             get { return null; }
         }
 
+        /// <inheritdoc />
         public void Close()
         {
             if (!IsCloseRequested)
@@ -53,11 +73,15 @@ namespace UICommonComponents
             }
         }
 
+        /// <summary>
+        /// 演出なしで閉じ、View を返却する。
+        /// </summary>
         public void CloseImmediately()
         {
             _stack.CloseImmediately(this);
         }
 
+        /// <inheritdoc />
         public void Dispose()
         {
             Close();
@@ -72,6 +96,7 @@ namespace UICommonComponents
         {
         }
 
+        /// <inheritdoc />
         public async Awaitable WaitForCloseAsync(CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -96,11 +121,18 @@ namespace UICommonComponents
             }
         }
 
+        /// <summary>
+        /// 閉じることが要求された状態にする。
+        /// </summary>
         public void MarkCloseRequested()
         {
             IsCloseRequested = true;
         }
 
+        /// <summary>
+        /// View を表示して入力を止め、開くアニメーションを返す。
+        /// </summary>
+        /// <returns>開くアニメーション。作成に失敗した場合は null。</returns>
         public IEnumerator Show()
         {
             View.gameObject.SetActive(true);
@@ -125,11 +157,18 @@ namespace UICommonComponents
             View.ResetAppearance();
         }
 
+        /// <summary>
+        /// 開くアニメーションの後に、入力を有効にする。
+        /// </summary>
         public void CompleteShow()
         {
             View.SetInputEnabled(true);
         }
 
+        /// <summary>
+        /// 入力を止めて、閉じるアニメーションを返す。
+        /// </summary>
+        /// <returns>閉じるアニメーション。作成に失敗した場合は null。</returns>
         public IEnumerator Hide()
         {
             View.SetInputEnabled(false);
@@ -144,6 +183,9 @@ namespace UICommonComponents
             }
         }
 
+        /// <summary>
+        /// 閉じるアニメーションの後に、View を非表示にする。
+        /// </summary>
         public void CompleteHide()
         {
             if (View != null)

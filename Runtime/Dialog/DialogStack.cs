@@ -282,6 +282,10 @@ namespace UICommonComponents
         {
             private readonly Stack<IEnumerator> _routines = new Stack<IEnumerator>();
 
+            /// <summary>
+            /// 再生するアニメーションを指定して生成する。
+            /// </summary>
+            /// <param name="animation">再生するコルーチン。null の場合は何も再生しない。</param>
             public AnimationPlayer(IEnumerator animation)
             {
                 if (animation != null)
@@ -290,11 +294,20 @@ namespace UICommonComponents
                 }
             }
 
+            /// <summary>
+            /// 直前の <see cref="Step"/> で得た、待機する対象。
+            /// </summary>
             public object Current { get; private set; }
 
+            /// <summary>
+            /// 再生中に例外が発生した場合は true。
+            /// </summary>
             public bool IsFailed { get; private set; }
 
-            // 次の待機対象がある場合は true。終了または失敗した場合は false
+            /// <summary>
+            /// アニメーションを次の待機まで進める。
+            /// </summary>
+            /// <returns>待機する対象がある場合は true。終了または失敗した場合は false。</returns>
             public bool Step()
             {
                 try
