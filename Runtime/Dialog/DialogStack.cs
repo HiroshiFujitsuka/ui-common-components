@@ -166,33 +166,6 @@ namespace UICommonComponents
             }
         }
 
-        // 次の待機対象がある場合は true。終了または失敗した場合は false
-        private static bool Step(IEnumerator animation, out object current, ref bool isFailed)
-        {
-            current = null;
-            if (animation == null)
-            {
-                return false;
-            }
-
-            try
-            {
-                if (!animation.MoveNext())
-                {
-                    return false;
-                }
-
-                current = animation.Current;
-                return true;
-            }
-            catch (Exception exception)
-            {
-                UnityEngine.Debug.LogException(exception);
-                isFailed = true;
-                return false;
-            }
-        }
-
         private void Close(DialogController[] dialogs)
         {
             // 表示中のダイアログを最後に閉じ、閉じる対象が一瞬表示されるのを防ぐ
@@ -240,11 +213,10 @@ namespace UICommonComponents
                 if (_shown != null)
                 {
                     var hiding = _shown;
-                    var close = hiding.Hide();
-                    var isCloseFailed = false;
-                    while (transition == _transition && Step(close, out var closeCurrent, ref isCloseFailed))
+                    var close = new AnimationPlayer(hiding.Hide());
+                    while (transition == _transition && close.Step())
                     {
-                        yield return closeCurrent;
+                        yield return close.Current;
                     }
 
                     if (transition != _transition)
@@ -269,11 +241,10 @@ namespace UICommonComponents
                 _blocker.SetAsLastSibling();
                 front.View.transform.SetAsLastSibling();
 
-                var open = front.Show();
-                var isOpenFailed = false;
-                while (transition == _transition && front == Front && Step(open, out var openCurrent, ref isOpenFailed))
+                var open = new AnimationPlayer(front.Show());
+                while (transition == _transition && front == Front && open.Step())
                 {
-                    yield return openCurrent;
+                    yield return open.Current;
                 }
 
                 if (transition != _transition)
@@ -281,7 +252,7 @@ namespace UICommonComponents
                     yield break;
                 }
 
-                if (isOpenFailed)
+                if (open.IsFailed)
                 {
                     front.RecoverFromOpenFailure();
                 }
@@ -300,6 +271,59 @@ namespace UICommonComponents
                 {
                     _blocker.gameObject.SetActive(false);
                 }
+            }
+        }
+
+        /// <summary>
+        /// アニメーションを1フレームずつ進める。入れ子の <see cref="IEnumerator"/> もここで実行し、例外を捕捉する。
+        /// Unity に任せると、入れ子で例外が発生したときに表示の切り替えが再開されないため。
+        /// </summary>
+        private sealed class AnimationPlayer
+        {
+            private readonly Stack<IEnumerator> _routines = new Stack<IEnumerator>();
+
+            public AnimationPlayer(IEnumerator animation)
+            {
+                if (animation != null)
+                {
+                    _routines.Push(animation);
+                }
+            }
+
+            public object Current { get; private set; }
+
+            public bool IsFailed { get; private set; }
+
+            // 次の待機対象がある場合は true。終了または失敗した場合は false
+            public bool Step()
+            {
+                try
+                {
+                    while (_routines.Count > 0)
+                    {
+                        var routine = _routines.Peek();
+                        if (!routine.MoveNext())
+                        {
+                            _routines.Pop();
+                        }
+                        else if (routine.Current is IEnumerator nested)
+                        {
+                            _routines.Push(nested);
+                        }
+                        else
+                        {
+                            Current = routine.Current;
+                            return true;
+                        }
+                    }
+                }
+                catch (Exception exception)
+                {
+                    UnityEngine.Debug.LogException(exception);
+                    IsFailed = true;
+                }
+
+                return false;
             }
         }
     }
