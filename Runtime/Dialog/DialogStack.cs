@@ -58,11 +58,7 @@ namespace UICommonComponents
         /// <param name="scope">閉じるスコープ。</param>
         public void CloseAll(DialogScope scope)
         {
-            var dialogs = GetDialogs(scope).ToArray();
-            for (var i = dialogs.Length - 1; i >= 0; i--)
-            {
-                dialogs[i].Close();
-            }
+            Close(GetDialogs(scope).ToArray());
         }
 
         /// <summary>
@@ -70,9 +66,9 @@ namespace UICommonComponents
         /// </summary>
         public void CloseAll()
         {
-            // 背面になるシーンダイアログを先に閉じ、切り替え表示を防ぐ
-            CloseAll(DialogScope.Scene);
-            CloseAll(DialogScope.Global);
+            var dialogs = new List<DialogController>(_sceneDialogs);
+            dialogs.AddRange(_globalDialogs);
+            Close(dialogs.ToArray());
         }
 
         internal void Attach(DialogViewBase view, DialogScope scope)
@@ -170,16 +166,48 @@ namespace UICommonComponents
             }
         }
 
-        private static bool Step(IEnumerator animation)
+        // 次の待機対象がある場合は true。終了または失敗した場合は false
+        private static bool Step(IEnumerator animation, out object current, ref bool isFailed)
         {
+            current = null;
+            if (animation == null)
+            {
+                return false;
+            }
+
             try
             {
-                return animation.MoveNext();
+                if (!animation.MoveNext())
+                {
+                    return false;
+                }
+
+                current = animation.Current;
+                return true;
             }
             catch (Exception exception)
             {
                 UnityEngine.Debug.LogException(exception);
+                isFailed = true;
                 return false;
+            }
+        }
+
+        private void Close(DialogController[] dialogs)
+        {
+            // 表示中のダイアログを最後に閉じ、閉じる対象が一瞬表示されるのを防ぐ
+            var shown = _shown;
+            for (var i = dialogs.Length - 1; i >= 0; i--)
+            {
+                if (dialogs[i] != shown)
+                {
+                    dialogs[i].Close();
+                }
+            }
+
+            if (shown != null && Array.IndexOf(dialogs, shown) >= 0)
+            {
+                shown.Close();
             }
         }
 
@@ -213,9 +241,10 @@ namespace UICommonComponents
                 {
                     var hiding = _shown;
                     var close = hiding.Hide();
-                    while (transition == _transition && Step(close))
+                    var isCloseFailed = false;
+                    while (transition == _transition && Step(close, out var closeCurrent, ref isCloseFailed))
                     {
-                        yield return close.Current;
+                        yield return closeCurrent;
                     }
 
                     if (transition != _transition)
@@ -241,14 +270,20 @@ namespace UICommonComponents
                 front.View.transform.SetAsLastSibling();
 
                 var open = front.Show();
-                while (transition == _transition && front == Front && Step(open))
+                var isOpenFailed = false;
+                while (transition == _transition && front == Front && Step(open, out var openCurrent, ref isOpenFailed))
                 {
-                    yield return open.Current;
+                    yield return openCurrent;
                 }
 
                 if (transition != _transition)
                 {
                     yield break;
+                }
+
+                if (isOpenFailed)
+                {
+                    front.RecoverFromOpenFailure();
                 }
 
                 // 開く途中で前面が変わった場合は、次の周回で閉じる

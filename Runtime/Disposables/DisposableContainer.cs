@@ -42,7 +42,9 @@ namespace UICommonComponents
 
         /// <summary>
         /// 追加されたすべての対象を、追加の新しい順に破棄する。
+        /// 例外が発生しても残りの対象の破棄を続ける。
         /// </summary>
+        /// <exception cref="AggregateException">1つ以上の対象の破棄で例外が発生した場合。</exception>
         public void Dispose()
         {
             if (_isDisposed)
@@ -55,6 +57,7 @@ namespace UICommonComponents
             // Dispose 中の Remove に備えてコピーしてから処理する
             var targets = _list.ToArray();
             _list.Clear();
+            List<Exception> exceptions = null;
             for (var i = targets.Length - 1; i >= 0; i--)
             {
                 var target = targets[i];
@@ -65,7 +68,20 @@ namespace UICommonComponents
                     continue;
                 }
 
-                target.Dispose();
+                try
+                {
+                    target.Dispose();
+                }
+                catch (Exception exception)
+                {
+                    exceptions = exceptions ?? new List<Exception>();
+                    exceptions.Add(exception);
+                }
+            }
+
+            if (exceptions != null)
+            {
+                throw new AggregateException(exceptions);
             }
         }
     }

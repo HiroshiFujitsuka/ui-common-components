@@ -87,6 +87,8 @@ public sealed class ItemCountDialogView : DialogViewBase
 }
 ```
 
+ボタンのイベントを通知してから閉じる場合は、`Close()` を続けて呼ばず、`CloseAfter(UseClicked)` を使う（通知先で View が再利用されても、次のダイアログを閉じない）。
+
 複数のダイアログをまとめて閉じる場合は `DisposableContainer` にハンドルを追加し、`Dispose()` する。
 
 ```csharp

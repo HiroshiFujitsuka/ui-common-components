@@ -53,6 +53,19 @@ namespace UICommonComponents
         }
 
         /// <summary>
+        /// 通知してからダイアログを閉じる。ボタンのイベントを通知して閉じる場合に使う。
+        /// 通知先でこのダイアログが閉じ終わり、View が別のダイアログに再利用されても、そのダイアログは閉じない。
+        /// </summary>
+        /// <param name="notification">閉じる前に呼ぶ通知。null の場合は閉じるだけ。</param>
+        protected void CloseAfter(Action notification)
+        {
+            // 通知の前に、今のダイアログの閉じる先を控える
+            var closeRequested = CloseRequested;
+            notification?.Invoke();
+            closeRequested?.Invoke();
+        }
+
+        /// <summary>
         /// View がプールへ返却されるときに呼ばれる。継承先は独自のイベントの解除と表示内容の初期化を行う。
         /// </summary>
         protected virtual void OnReleased()
@@ -68,9 +81,14 @@ namespace UICommonComponents
         internal void Release()
         {
             CloseRequested = null;
+            ResetAppearance();
+            OnReleased();
+        }
+
+        internal void ResetAppearance()
+        {
             AnimationTarget.localScale = Vector3.one;
             CanvasGroup.alpha = 1f;
-            OnReleased();
         }
     }
 }

@@ -105,7 +105,24 @@ namespace UICommonComponents
         {
             View.gameObject.SetActive(true);
             View.SetInputEnabled(false);
-            return _animation.PlayOpen(View);
+            try
+            {
+                return _animation.PlayOpen(View);
+            }
+            catch (Exception exception)
+            {
+                UnityEngine.Debug.LogException(exception);
+                RecoverFromOpenFailure();
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// 開くアニメーションが失敗した場合に、ダイアログが見えて操作できる状態にする。
+        /// </summary>
+        public void RecoverFromOpenFailure()
+        {
+            View.ResetAppearance();
         }
 
         public void CompleteShow()
@@ -116,7 +133,15 @@ namespace UICommonComponents
         public IEnumerator Hide()
         {
             View.SetInputEnabled(false);
-            return _animation.PlayClose(View);
+            try
+            {
+                return _animation.PlayClose(View);
+            }
+            catch (Exception exception)
+            {
+                UnityEngine.Debug.LogException(exception);
+                return null;
+            }
         }
 
         public void CompleteHide()
@@ -145,15 +170,31 @@ namespace UICommonComponents
             _releaseView = null;
             Closed = null;
 
+            // 利用側の例外で、表示の切り替えや他の通知先（WaitForCloseAsync を含む）が止まらないようにする
             try
             {
                 releaseView(view);
-                closed?.Invoke();
             }
             catch (Exception exception)
             {
-                // 利用側の例外でスタックの表示切り替えが止まらないようにする
                 UnityEngine.Debug.LogException(exception);
+            }
+
+            if (closed == null)
+            {
+                return;
+            }
+
+            foreach (Action handler in closed.GetInvocationList())
+            {
+                try
+                {
+                    handler();
+                }
+                catch (Exception exception)
+                {
+                    UnityEngine.Debug.LogException(exception);
+                }
             }
         }
     }

@@ -42,8 +42,7 @@ namespace UICommonComponents
 
         private void HandleOkClicked()
         {
-            OkClicked?.Invoke();
-            Close();
+            CloseAfter(OkClicked);
         }
     }
 }

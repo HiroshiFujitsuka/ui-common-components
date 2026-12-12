@@ -116,8 +116,9 @@ namespace UICommonComponents
 
         private TView CreateView()
         {
-            // Awake を setup より先に実行するため、生成してから非表示にする
+            // Awake を setup より先に実行するため、一度アクティブにしてから非表示にする（プレハブが非アクティブの場合に備える）
             var view = Object.Instantiate(_prefab);
+            view.gameObject.SetActive(true);
             view.gameObject.SetActive(false);
             return view;
         }
@@ -130,7 +131,16 @@ namespace UICommonComponents
             }
 
             view.gameObject.SetActive(false);
-            view.Release();
+            try
+            {
+                view.Release();
+            }
+            catch
+            {
+                // 初期化に失敗した View は再利用できないため破棄する
+                DestroyView(view);
+                throw;
+            }
 
             if (_isDisposed)
             {
