@@ -67,6 +67,12 @@ namespace UICommonComponents
             {
                 // ポインターは先に破棄されていることがあるが、C# のイベントは解除できる
                 pointer.Clicked -= NotifySelectIndex;
+
+                // 生成先が自身の階層の外にある場合に、ポインターが残らないようにする
+                if (pointer != null)
+                {
+                    Destroy(pointer.gameObject);
+                }
             }
         }
     }

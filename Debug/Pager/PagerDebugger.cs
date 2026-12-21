@@ -59,22 +59,38 @@ namespace UICommonComponents.Debug
             if (_pageView != null)
             {
                 _pageView.OnIndexChanged -= OnIndexChanged;
+
+                if (_onNextButton != null)
+                {
+                    _onNextButton.RemoveListener(_pageView.OnNext);
+                }
+
+                if (_onPreviousButton != null)
+                {
+                    _onPreviousButton.RemoveListener(_pageView.OnPrevious);
+                }
             }
         }
 
         private void Update()
         {
+            // 一時停止中は両方が変更されることがあるため、先に両方の値を控える
+            var pageCount = _pageCount;
+            var index = _index;
+            var isPageCountEdited = pageCount != _appliedPageCount;
+            var isIndexEdited = index != _appliedIndex;
+
             // 範囲外の値は PageView が例外にする。次のフレームで毎回呼ばないように、先にフィールドを戻す
-            if (_pageCount != _appliedPageCount)
+            _pageCount = _appliedPageCount;
+            _index = _appliedIndex;
+
+            if (isPageCountEdited)
             {
-                var pageCount = _pageCount;
-                _pageCount = _appliedPageCount;
                 _pageView.SetPageCount(pageCount);
             }
-            else if (_index != _appliedIndex)
+
+            if (isIndexEdited)
             {
-                var index = _index;
-                _index = _appliedIndex;
                 _pageView.SetCurrentIndex(index);
             }
 

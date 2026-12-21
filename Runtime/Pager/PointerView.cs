@@ -38,19 +38,25 @@ namespace UICommonComponents
         /// <param name="isSelected">選択状態にする場合は true。</param>
         internal void SetSelected(bool isSelected)
         {
+            // 非アクティブの間は Awake が呼ばれないため、ここでも検証する
+            ValidateReferences();
             _selectedRoot.SetActive(isSelected);
             _unselectedRoot.SetActive(!isSelected);
         }
 
         private void Awake()
         {
+            ValidateReferences();
+            _button.AddListener(OnClick);
+        }
+
+        private void ValidateReferences()
+        {
             if (_selectedRoot == null || _unselectedRoot == null || _button == null)
             {
                 throw new InvalidOperationException(
                     $"{nameof(PointerView)}: 参照が設定されていません（GameObject: {gameObject.name}）。");
             }
-
-            _button.AddListener(OnClick);
         }
 
         private void OnDestroy()
