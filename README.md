@@ -92,7 +92,7 @@ DialogCanvas          Canvas / CanvasScaler / GraphicRaycaster / DialogStack
 
 開閉アニメーションは `IDialogAnimation` を各プロジェクトで実装する（下の「開閉アニメーション」を参照）。
 
-`MessageDialogView` を使う場合は `Message Text`（TMP）と `Ok Button` も設定する。製品用のプレハブは各プロジェクトで用意する（`Debug/Dialog/MessageDialog.prefab` は確認用）。
+`MessageDialogView` を使う場合は `Message Text`（TMP）と `Ok Button` も設定する。製品用のプレハブは各プロジェクトで用意する（`Debug/Dialog/MessageDialog.prefab` は確認用）。`MessageDialogView` は `sealed` のため継承できない。表示や動作を変える場合は、`DialogViewBase` を継承した独自の View を作る（下の「独自のダイアログ」を参照）。
 
 ### 使い方
 ```csharp

@@ -515,7 +515,16 @@ namespace UICommonComponents
             _layoutValid = false;
             _pendingRebuild = false;
 
-            ResolveCellSize();
+            try
+            {
+                ResolveCellSize();
+            }
+            catch (InvalidOperationException)
+            {
+                // レイアウトが無効な間は更新されないため、表示中のセルを残さない
+                HideAllCells();
+                throw;
+            }
 
             _viewportLength = GetViewportLength();
             if (_viewportLength <= 0f)
