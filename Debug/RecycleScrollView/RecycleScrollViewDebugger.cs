@@ -38,9 +38,10 @@ namespace UICommonComponents.Debug
 
             _controller = new RecycleScrollDemoController(_view);
             _controller.OnSnapped += OnSnapped;
-            _controller.SetDataList(_dataList);
 
+            // SetDataList が例外になっても操作パネルが残るように、先に生成する
             BuildMenu();
+            _controller.SetDataList(_dataList);
             UpdateStatus();
         }
 

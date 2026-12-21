@@ -115,15 +115,13 @@ namespace UICommonComponents
         {
             if (Instance != null)
             {
-                UnityEngine.Debug.LogWarning("DialogStack が複数配置されたため、後から生成されたものを破棄します。", this);
                 Destroy(gameObject);
-                return;
+                throw new InvalidOperationException("DialogStack が複数配置されたため、後から生成されたものを破棄します。");
             }
 
             if (_sceneRoot == null || _globalRoot == null || _blocker == null)
             {
-                UnityEngine.Debug.LogError("DialogStack の Scene Root、Global Root、Blocker をすべて設定してください。", this);
-                return;
+                throw new InvalidOperationException("DialogStack の Scene Root、Global Root、Blocker をすべて設定してください。");
             }
 
             Instance = this;

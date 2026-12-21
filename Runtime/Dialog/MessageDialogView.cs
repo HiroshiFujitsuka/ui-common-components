@@ -9,7 +9,7 @@ namespace UICommonComponents
     /// テキストと OK ボタンだけを持つ汎用メッセージダイアログ。
     /// </summary>
     [AddComponentMenu("UI Common Components/MessageDialogView")]
-    public class MessageDialogView : DialogViewBase
+    public sealed class MessageDialogView : DialogViewBase
     {
         [SerializeField] private TMP_Text _messageText;
         [SerializeField] private Button _okButton;
