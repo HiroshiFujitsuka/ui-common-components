@@ -9,6 +9,7 @@ Unity用の汎用UIスクリプト集
 | Dialog | `Runtime/Dialog/` | ダイアログの生成・プール・表示順管理と、汎用メッセージダイアログ |
 | DisposableContainer | `Runtime/Disposables/` | 複数の `IDisposable` をまとめて破棄する |
 | ButtonLocker | `Runtime/ButtonLocker/` | ボタンの排他制御（共有ロック `ButtonLocker`、排他ボタン `ExclusiveButton`、長押しボタン `LongPressButton`） |
+| Pager | `Runtime/Pager/` | ページ数と現在位置の管理（`PageView`）と、ポインター表示・テキスト表示 |
 
 ## ButtonLocker
 
@@ -181,6 +182,60 @@ public sealed class FadeDialogAnimation : IDialogAnimation
 - `Build` は `DialogStack` の `Awake` より後に呼ぶ。配置されていない場合は `InvalidOperationException` になる。
 - Android の戻るボタンと、キーボード・ゲームパッドのフォーカス制御には対応していない。
 - 動作確認は `Debug/Dialog/DialogTest.unity` を再生する。
+
+## Pager
+
+`PageView` がページ数と現在位置を管理し、表示は `PageCountViewBase` の継承コンポーネント（`PointerCountView` または `TextCountView`）に任せる。現在位置は 0 始まりの index で扱い、有効範囲は `0 <= index < PageCount`。
+
+### セットアップ
+1. ページャーのルートに `UI Common Components/PageView` を追加する。
+2. 表示を1つ用意し、`Count View` に設定する（必須）。
+3. 必要に応じて、`Next Button` と `Previous Button` に `ExclusiveButton` を設定する（片方だけ、両方なしも可）。
+4. 末尾と先頭をつなぐ場合は、`Is Loop` を有効にする（既定値は無効）。
+
+#### ポインター表示
+- `UI Common Components/PointerCountView` を追加し、`Pointer Prefab` と `Pointer Parent`（ポインターの生成先）を設定する。どちらも必須。
+- `Pointer Parent` には LayoutGroup（`HorizontalLayoutGroup` など）を付ける。`PointerCountView` と同じ GameObject も指定できる。
+- ポインターのプレハブは、ルートに `UI Common Components/PointerView` を追加し、次の3つを設定する。製品用のプレハブは各プロジェクトで用意する（`Debug/Pager/DemoPointer.prefab` は確認用）。
+
+| PointerView の項目 | 内容 |
+| --- | --- |
+| Selected Root | 選択状態で表示するオブジェクト |
+| Unselected Root | 非選択状態で表示するオブジェクト |
+| Button | `ExclusiveButton`（Unselected Root の中に置く） |
+
+#### テキスト表示
+`UI Common Components/TextCountView` を追加し、`Current Text`（現在ページ）と `Total Text`（総ページ数）に別々の `TMP_Text` を設定する。
+
+### 使い方
+```csharp
+pageView.OnIndexChanged += index => ShowPage(index);
+
+pageView.SetPageCount(5);    // 総ページ数（1 以上）
+pageView.SetCurrentIndex(2); // 0 始まり
+ShowPage(pageView.CurrentIndex); // 値が変わらない場合は通知されないため、初期表示は自分で呼ぶ
+
+pageView.IsLoop = true;      // 末尾と先頭をつなぐ
+pageView.OnNext();           // ボタン以外の入力（スワイプなど）からも呼べる
+pageView.OnPrevious();
+```
+
+### 仕様
+- 初期値は 1 ページ、index 0。`SetPageCount` と `SetCurrentIndex` は、`PageView` の `Awake` より前でも呼べる。
+- `OnIndexChanged` は、操作元（ボタン、ポインター、コード、ページ数を減らしたときの丸め）に関係なく、値が変わったときだけ、状態と表示の更新後に通知する。初期表示では通知しない。
+- `OnIndexChanged` の通知先の中で index を変えると、後の通知先には新しい値、古い値の順に届く。最新の値は `CurrentIndex` で確認する。
+- ページ数を減らして現在位置が範囲外になる場合は、末尾に丸める。
+- `OnNext` と `OnPrevious` は、端では何もしない。`IsLoop` が有効な場合は反対の端へ移動し、値が変われば通知する。
+- `IsLoop` が影響するのは `OnNext`、`OnPrevious`、ボタンの表示だけ。`SetCurrentIndex` の範囲外は、ループ中でも例外になる。
+- `IsLoop` が有効で2ページ以上ある場合は、両方のボタンを常に表示する。1ページの場合は非表示にする。
+- 次（前）のページがない場合は、`Next Button`（`Previous Button`）の GameObject を非アクティブにする。
+- 表示に表れる 1 始まりの番号は `TextCountView` だけで、コード上の index はすべて 0 始まり。
+- ポインターは、ページ数を減らしても破棄せず非アクティブにし、再利用する。位置は `Pointer Parent` の LayoutGroup が決める。
+- `SetPageCount` に 1 未満、`SetCurrentIndex` に範囲外を渡すと `ArgumentOutOfRangeException` になる。
+- `Count View` が未設定の場合は `Awake` で `InvalidOperationException` になる。表示側の参照（プレハブ、テキストなど）の未設定も `InvalidOperationException` になる。
+- 独自の表示は `PageCountViewBase` を継承して作る。`SetPageCount` の後には必ず `SetCurrentIndex` が呼ばれ、どちらも `Awake` より前に呼ばれることがある。ページの選択は `NotifySelectIndex` で通知する。
+- ポインターの省略表示、切り替えアニメーション、1ページのときに全体を隠す機能、複数の表示の併用には対応していない。
+- 動作確認は `Debug/Pager/PagerTest.unity` を再生する。上からポインター表示、テキスト表示、ボタン未設定の3つがあり、各 `PagerDebugger` の Inspector の `Page Count` と `Index` でページ数と位置を変更できる。
 
 ## RecycleScrollView
 
