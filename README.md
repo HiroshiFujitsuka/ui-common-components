@@ -78,12 +78,12 @@ DialogCanvas          Canvas / CanvasScaler / GraphicRaycaster / DialogStack
 | Global Root | `DialogScope.Global` のダイアログを配置する親 |
 | Blocker | タップ防止用オブジェクト。表示中のダイアログと同じ親へ移動する |
 
-- すべて必須。未設定がある場合はエラーを出し、`DialogStack.Instance` は null のままになる。
+- すべて必須。未設定がある場合は `InvalidOperationException` になり、`DialogStack.Instance` は null のままになる。
 - Global Root は Scene Root より手前に描画されるように配置する。間にフェードなどを挟む場合は、`Global Root > フェード > Scene Root` の順にする（Canvas を分ける場合は、それぞれに `GraphicRaycaster` が必要）。
 - `DialogStack` は `DontDestroyOnLoad` を行わない。常駐させる場合は、配置するシーンを常駐させる。
 
 - 他の UI より手前に表示されるように、Canvas の `Sort Order` を大きくする（テストシーンは 1000）。
-- 2つ目以降の `DialogStack` は警告を出して破棄する。
+- 2つ目以降の `DialogStack` は破棄し、`InvalidOperationException` をスローする。
 - `DialogStack` のオブジェクトは非アクティブにしない。
 
 #### ダイアログのプレハブ
@@ -223,5 +223,6 @@ controller.ScrollToIndex(50, true);  // true でアニメーション
 
 ### 補足
 - 表示セルにデータが収まる場合は、有限・無限ともスクロールしない。
+- 設定の不備は例外になる。`ScrollRect` / Content の未設定と `Cell Prefab` の不備（未設定・ストレッチアンカー・サイズが 0 以下）は `InvalidOperationException`、セルプレハブに `TCell` が付いていない場合は `MissingComponentException`。
 - 無限スクロールの巻き戻し時は ScrollRect の速度・ドラッグ基準位置を補正している。
 - 動作確認用に `Debug/RecycleScrollView/` に Debugger とデモ用 Controller / Cell がある。

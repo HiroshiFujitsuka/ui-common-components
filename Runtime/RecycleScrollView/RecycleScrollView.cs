@@ -60,7 +60,6 @@ namespace UICommonComponents
         private RectTransform _viewport;
         private UnityAction<Vector2> _onValueChangedAction;
         private bool _ready;
-        private bool _initialized;
 
         // セルプール
         private RectTransform[] _cellRects = new RectTransform[8];
@@ -148,6 +147,14 @@ namespace UICommonComponents
         }
 
         /// <summary>
+        /// セルのプレハブ。未設定の場合は null。
+        /// </summary>
+        internal RectTransform CellPrefab
+        {
+            get { return _cellPrefab; }
+        }
+
+        /// <summary>
         /// スナップ完了時に通知される。引数はスナップした行の先頭データインデックス。
         /// </summary>
         internal event Action<int> Snapped;
@@ -178,11 +185,6 @@ namespace UICommonComponents
         internal void Refresh(int dataCount)
         {
             EnsureInitialized();
-            if (!_ready)
-            {
-                return;
-            }
-
             if (_inBindPass)
             {
                 // セル更新コールバック内からの呼び出しは、実行中のパスの後に反映する
@@ -235,11 +237,6 @@ namespace UICommonComponents
         internal void ScrollToIndex(int index, bool animated)
         {
             EnsureInitialized();
-            if (!_ready)
-            {
-                return;
-            }
-
             if (!_layoutValid)
             {
                 RebuildLayout();
@@ -430,12 +427,11 @@ namespace UICommonComponents
 
         private void EnsureInitialized()
         {
-            if (_initialized)
+            if (_ready)
             {
                 return;
             }
 
-            _initialized = true;
             if (_scrollRect == null)
             {
                 _scrollRect = GetComponent<ScrollRect>();
@@ -443,8 +439,7 @@ namespace UICommonComponents
 
             if (_scrollRect == null || _scrollRect.content == null)
             {
-                UnityEngine.Debug.LogError("[RecycleScrollView] ScrollRect または Content が設定されていません。", this);
-                return;
+                throw new InvalidOperationException("[RecycleScrollView] ScrollRect または Content が設定されていません。");
             }
 
             _content = _scrollRect.content;
@@ -520,10 +515,7 @@ namespace UICommonComponents
             _layoutValid = false;
             _pendingRebuild = false;
 
-            if (!TryResolveCellSize())
-            {
-                return;
-            }
+            ResolveCellSize();
 
             _viewportLength = GetViewportLength();
             if (_viewportLength <= 0f)
@@ -633,29 +625,25 @@ namespace UICommonComponents
             }
         }
 
-        private bool TryResolveCellSize()
+        private void ResolveCellSize()
         {
             if (_cellPrefab == null)
             {
-                UnityEngine.Debug.LogError("[RecycleScrollView] セルプレハブが設定されていません。", this);
-                return false;
+                throw new InvalidOperationException("[RecycleScrollView] セルプレハブが設定されていません。");
             }
 
             if (_cellPrefab.anchorMin != _cellPrefab.anchorMax)
             {
-                UnityEngine.Debug.LogWarning("[RecycleScrollView] セルプレハブのアンカーがストレッチのためサイズを取得できません。", this);
-                return false;
+                throw new InvalidOperationException("[RecycleScrollView] セルプレハブのアンカーがストレッチのためサイズを取得できません。");
             }
 
             var size = _cellPrefab.rect.size;
             if (size.x <= 0f || size.y <= 0f)
             {
-                UnityEngine.Debug.LogError("[RecycleScrollView] セルプレハブのサイズが 0 以下です。", this);
-                return false;
+                throw new InvalidOperationException("[RecycleScrollView] セルプレハブのサイズが 0 以下です。");
             }
 
             _cellSize = size;
-            return true;
         }
 
         private float GetViewportLength()

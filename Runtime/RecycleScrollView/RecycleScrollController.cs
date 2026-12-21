@@ -23,11 +23,21 @@ namespace UICommonComponents
         /// 同じ View に接続済みの別コントローラーは切り離される。
         /// </summary>
         /// <param name="view">操作対象の RecycleScrollView。</param>
+        /// <exception cref="ArgumentNullException"><paramref name="view"/> が null の場合。</exception>
+        /// <exception cref="MissingComponentException">セルプレハブに <typeparamref name="TCell"/> が付いていない場合。</exception>
+        /// <exception cref="InvalidOperationException">View の ScrollRect または Content が設定されていない場合。</exception>
         protected RecycleScrollController(RecycleScrollView view)
         {
             if (view == null)
             {
                 throw new ArgumentNullException(nameof(view));
+            }
+
+            // セル生成の途中で失敗しないように、接続する前にプレハブを検査する（プレハブ未設定は View が検出する）
+            var prefab = view.CellPrefab;
+            if (prefab != null && prefab.GetComponent<TCell>() == null)
+            {
+                throw new MissingComponentException("[RecycleScrollView] セルプレハブに " + typeof(TCell).Name + " が付いていません。");
             }
 
             // デリゲートは接続時に1回だけ生成する
@@ -124,14 +134,7 @@ namespace UICommonComponents
                 Array.Resize(ref _cells, Mathf.Max(cellIndex + 1, _cells.Length * 2));
             }
 
-            var component = cell.GetComponent<TCell>();
-            if (component == null)
-            {
-                UnityEngine.Debug.LogError(
-                    "[RecycleScrollView] セルプレハブに " + typeof(TCell).Name + " が付いていません。", cell);
-            }
-
-            _cells[cellIndex] = component;
+            _cells[cellIndex] = cell.GetComponent<TCell>();
         }
 
         private void BindCell(int cellIndex, int dataIndex)
