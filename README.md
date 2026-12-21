@@ -8,6 +8,53 @@ Unity用の汎用UIスクリプト集
 | RecycleScrollView | `Runtime/RecycleScrollView/` | セルを再利用して大量データを表示するスクロール（リスト／グリッド、有限／無限、スナップ対応） |
 | Dialog | `Runtime/Dialog/` | ダイアログの生成・プール・表示順管理と、汎用メッセージダイアログ |
 | DisposableContainer | `Runtime/Disposables/` | 複数の `IDisposable` をまとめて破棄する |
+| ButtonLocker | `Runtime/ButtonLocker/` | ボタンの排他制御（共有ロック `ButtonLocker`、排他ボタン `ExclusiveButton`、長押しボタン `LongPressButton`） |
+
+## ButtonLocker
+
+`ButtonLocker` はボタンで共有する排他ロック。処理の実行中と、完了後 `LockSeconds` 秒が経過するまでロックする。`ExclusiveButton` は、`Button` のクリックにこのロックを追加する排他ボタン。
+
+この機能に別のボタンを追加する場合は、`ButtonLocker.TryLock()` が true のときだけ処理し、`finally` で `ButtonLocker.Unlock()` を呼ぶ（どちらも `Runtime` アセンブリ内だけで使える）。
+
+### セットアップ
+`Button` を持つ GameObject に `UI Common Components/ExclusiveButton` を追加する（`Button` の参照は自動で設定される）。処理は `ExclusiveButton` の `On Click ()`、または `AddListener` で登録する。`Button` の `On Click ()` に直接設定した処理はロックされない。
+
+### 使い方
+```csharp
+// Boot 処理で、必要な場合だけ変更する（全ボタン共通、既定値は 0.2 秒）
+ButtonLocker.LockSeconds = 0.3f;
+
+button.AddListener(PlayClickSe); // 何件でも追加でき、追加した順に呼ばれる
+button.AddListener(OnOk);
+button.RemoveListener(OnOk);     // 指定した通知先だけを解除する
+```
+
+### 仕様
+- ロック中のクリックは無視する。現在の状態は `ButtonLocker.IsLocked` で確認できる。
+- 通知先が未登録でも、受け付けたクリックはロックを開始する。
+- 通知先は、Inspector の設定、`AddListener` で追加した順に呼ばれる。同じ通知先を2回追加すると2回呼ばれる。
+- 経過時間は `Time.unscaledTime` で測るため、`timeScale = 0` でも解除される。
+- 通知先は同期処理だけに対応する。`async` のラムダ式やメソッドは、最初の `await` でロックが解除されるため登録しない。
+- 通知先で例外が出た場合、後の通知先は呼ばれない。ロックは解除し、例外は Unity がログに出す。
+- `LockSeconds` に 0 未満、NaN、無限大を設定すると `ArgumentOutOfRangeException`、`AddListener` と `RemoveListener` に null を渡すと `ArgumentNullException` になる。
+- 実行時の `AddComponent` には対応していない。
+- 動作確認は `Debug/ButtonLocker/ButtonLockerTest.unity` を再生する。ロック秒数は `ButtonLockerDebugger` の Inspector の `Lock Seconds` で調整できる。
+
+### LongPressButton
+`Button` を持つ GameObject に `UI Common Components/LongPressButton` を追加する（`ExclusiveButton` は付けない）。長押しが始まるまでの秒数は、ボタンごとに Inspector の `Long Press Seconds` で設定する（既定値は 0.5 秒）。
+
+```csharp
+button.AddListener(OnOk);                        // クリック（ExclusiveButton と同じ動作）
+button.AddLongPressStartedListener(ShowDetail);  // 長押しの開始
+button.AddLongPressEndedListener(HideDetail);    // 長押しの終了
+```
+
+- 長押しは、開始する時点でロックされていなければ始まり、終わるまで全ボタンをロックする。終了後は `LockSeconds` 秒が経過すると解除される。
+- 長押しは、離す、ボタンの外へ出る、非アクティブ化や破棄、アプリがフォーカスを失う、のいずれかで終わる。
+- 長押しの秒数を超えて押した場合は、ロック中で長押しが始まらなくても、途中でボタンの外へ出ても、クリックを通知しない。
+- 押した後に `Button` が無効になった場合は、長押しを始めない。
+- 開始の通知先の中で長押しが終わる条件を満たした場合は、開始の通知がすべて終わってから終了を通知する。
+- 長押しで表示するものがボタンを覆うと、ボタンの外へ出た扱いになる。覆う場合は Raycast Target を外す。
 
 ## Dialog
 
