@@ -36,7 +36,7 @@ button.RemoveListener(OnOk);     // 指定した通知先だけを解除する
 - 経過時間は `Time.unscaledTime` で測るため、`timeScale = 0` でも解除される。
 - 通知先は同期処理だけに対応する。`async` のラムダ式やメソッドは、最初の `await` でロックが解除されるため登録しない。
 - 通知先で例外が出た場合、後の通知先は呼ばれない。ロックは解除し、例外は Unity がログに出す。
-- `LockSeconds` に 0 未満または NaN を設定すると `ArgumentOutOfRangeException`、`AddListener` と `RemoveListener` に null を渡すと `ArgumentNullException` になる。
+- `LockSeconds` に 0 未満、NaN、無限大を設定すると `ArgumentOutOfRangeException`、`AddListener` と `RemoveListener` に null を渡すと `ArgumentNullException` になる。
 - 実行時の `AddComponent` には対応していない。
 - 動作確認は `Debug/ButtonLocker/ButtonLockerTest.unity` を再生する。ロック秒数は `ButtonLockerDebugger` の Inspector の `Lock Seconds` で調整できる。
 
@@ -51,7 +51,9 @@ button.AddLongPressEndedListener(HideDetail);    // 長押しの終了
 
 - 長押しは、開始する時点でロックされていなければ始まり、終わるまで全ボタンをロックする。終了後は `LockSeconds` 秒が経過すると解除される。
 - 長押しは、離す、ボタンの外へ出る、非アクティブ化や破棄、アプリがフォーカスを失う、のいずれかで終わる。
-- 長押しの秒数を超えて押した場合は、ロック中で長押しが始まらなくても、クリックを通知しない。
+- 長押しの秒数を超えて押した場合は、ロック中で長押しが始まらなくても、途中でボタンの外へ出ても、クリックを通知しない。
+- 押した後に `Button` が無効になった場合は、長押しを始めない。
+- 開始の通知先の中で長押しが終わる条件を満たした場合は、開始の通知がすべて終わってから終了を通知する。
 - 長押しで表示するものがボタンを覆うと、ボタンの外へ出た扱いになる。覆う場合は Raycast Target を外す。
 
 ## Dialog

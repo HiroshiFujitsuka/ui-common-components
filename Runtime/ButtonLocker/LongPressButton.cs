@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.EventSystems;
@@ -26,11 +27,15 @@ namespace UICommonComponents
         [SerializeField] private UnityEvent _onLongPressStarted = new UnityEvent();
         [SerializeField] private UnityEvent _onLongPressEnded = new UnityEvent();
 
-        private int _pointerId;
+        // 押下中のポインターと、押した時刻。クリックを無視するかの判定に使うため、ボタンの外へ出ても離すまで保持する
+        private readonly Dictionary<int, float> _pressedTimes = new Dictionary<int, float>();
+
+        private int _pointerId; // 長押しの対象のポインター
         private float _pressedTime;
         private bool _isWaiting; // 押されていて、長押しの時間に達していない
-        private bool _isExceeded; // 今の押下が長押しの時間に達した
         private bool _isLongPressing; // ロックを保持して長押し中
+        private bool _isStarting; // 長押しの開始を通知中
+        private bool _isEndRequested; // 開始の通知中に終了が要求された
         private int _ignoreClickFrame = -1;
 
         /// <summary>
@@ -99,8 +104,13 @@ namespace UICommonComponents
         /// <param name="eventData">ポインターの情報。</param>
         public void OnPointerDown(PointerEventData eventData)
         {
-            if (eventData.button != PointerEventData.InputButton.Left || _isWaiting || _isLongPressing
-                || !_button.IsInteractable())
+            if (eventData.button != PointerEventData.InputButton.Left)
+            {
+                return;
+            }
+
+            _pressedTimes[eventData.pointerId] = Time.unscaledTime;
+            if (_isWaiting || _isLongPressing || !CanPress())
             {
                 return;
             }
@@ -108,7 +118,6 @@ namespace UICommonComponents
             _pointerId = eventData.pointerId;
             _pressedTime = Time.unscaledTime;
             _isWaiting = true;
-            _isExceeded = false;
         }
 
         /// <summary>
@@ -117,19 +126,20 @@ namespace UICommonComponents
         /// <param name="eventData">ポインターの情報。</param>
         public void OnPointerUp(PointerEventData eventData)
         {
-            if (eventData.pointerId != _pointerId)
+            // クリックはこの直後に同じフレームで通知されるため、長く押した場合は無視する
+            if (_pressedTimes.TryGetValue(eventData.pointerId, out var pressedTime))
             {
-                return;
+                _pressedTimes.Remove(eventData.pointerId);
+                if (Time.unscaledTime - pressedTime >= _longPressSeconds)
+                {
+                    _ignoreClickFrame = Time.frameCount;
+                }
             }
 
-            // クリックはこの直後に同じフレームで通知されるため、長押しの場合は無視する
-            if (_isExceeded)
+            if (eventData.pointerId == _pointerId)
             {
-                _isExceeded = false;
-                _ignoreClickFrame = Time.frameCount;
+                EndPress();
             }
-
-            EndPress();
         }
 
         /// <summary>
@@ -167,13 +177,18 @@ namespace UICommonComponents
 
         private void Update()
         {
+            // 押した後に Button が無効になった場合は、長押しを始めない
+            if (_isWaiting && !CanPress())
+            {
+                _isWaiting = false;
+            }
+
             if (!_isWaiting || Time.unscaledTime - _pressedTime < _longPressSeconds)
             {
                 return;
             }
 
             _isWaiting = false;
-            _isExceeded = true;
             if (!ButtonLocker.TryLock())
             {
                 return;
@@ -181,7 +196,20 @@ namespace UICommonComponents
 
             // 通知先で例外が出ても、離したときにロックを解除できるように、先に状態を変える
             _isLongPressing = true;
-            _onLongPressStarted.Invoke();
+            _isStarting = true;
+            try
+            {
+                _onLongPressStarted.Invoke();
+            }
+            finally
+            {
+                _isStarting = false;
+                if (_isEndRequested)
+                {
+                    _isEndRequested = false;
+                    EndPress();
+                }
+            }
         }
 
         private void OnApplicationFocus(bool hasFocus)
@@ -195,7 +223,7 @@ namespace UICommonComponents
 
         private void OnDisable()
         {
-            _isExceeded = false;
+            _pressedTimes.Clear();
             EndPress();
         }
 
@@ -224,6 +252,13 @@ namespace UICommonComponents
                 return;
             }
 
+            // 開始の通知が終わる前に、終了を通知しない
+            if (_isStarting)
+            {
+                _isEndRequested = true;
+                return;
+            }
+
             _isLongPressing = false;
             try
             {
@@ -233,6 +268,11 @@ namespace UICommonComponents
             {
                 ButtonLocker.Unlock();
             }
+        }
+
+        private bool CanPress()
+        {
+            return _button.IsActive() && _button.IsInteractable();
         }
 
         private static void Add(UnityEvent unityEvent, UnityAction listener)

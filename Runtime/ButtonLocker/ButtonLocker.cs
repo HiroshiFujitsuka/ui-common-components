@@ -22,15 +22,15 @@ namespace UICommonComponents
         /// <summary>
         /// 処理の完了後にロックする秒数。全ボタン共通で、既定値は 0.2 秒。
         /// </summary>
-        /// <exception cref="ArgumentOutOfRangeException">0 未満または NaN を設定した場合。</exception>
+        /// <exception cref="ArgumentOutOfRangeException">0 未満、NaN、無限大を設定した場合。</exception>
         public static float LockSeconds
         {
             get { return s_lockSeconds; }
             set
             {
-                if (float.IsNaN(value) || value < 0f)
+                if (float.IsNaN(value) || float.IsInfinity(value) || value < 0f)
                 {
-                    throw new ArgumentOutOfRangeException(nameof(value), value, "LockSeconds は 0 以上を指定してください。");
+                    throw new ArgumentOutOfRangeException(nameof(value), value, "LockSeconds は 0 以上の有限の値を指定してください。");
                 }
 
                 s_lockSeconds = value;
