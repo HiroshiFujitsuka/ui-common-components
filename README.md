@@ -224,6 +224,8 @@ pageView.OnPrevious();
 - 初期値は 1 ページ、index 0。`SetPageCount` と `SetCurrentIndex` は、`PageView` の `Awake` より前でも呼べる。
 - `OnIndexChanged` は、操作元（ボタン、ポインター、コード、ページ数を減らしたときの丸め）に関係なく、値が変わったときだけ、状態と表示の更新後に通知する。初期表示では通知しない。
 - `OnIndexChanged` の通知先の中で index を変えると、後の通知先には新しい値、古い値の順に届く。最新の値は `CurrentIndex` で確認する。
+- `OnIndexChanged` の通知先で例外が出ると、後の通知先には届かない。通知は同期処理で、例外の分離や再通知はしない。
+- `PointerCountView` が一度もアクティブになっていない間は、状態を更新して通知しても、ポインターの生成と選択の表示は最初のアクティブ化まで行わない。
 - ページ数を減らして現在位置が範囲外になる場合は、末尾に丸める。
 - `OnNext` と `OnPrevious` は、端では何もしない。`IsLoop` が有効な場合は反対の端へ移動し、値が変われば通知する。
 - `IsLoop` が影響するのは `OnNext`、`OnPrevious`、ボタンの表示だけ。`SetCurrentIndex` の範囲外は、ループ中でも例外になる。
