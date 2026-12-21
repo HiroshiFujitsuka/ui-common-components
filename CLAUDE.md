@@ -50,6 +50,13 @@ Microsoft標準の C# Coding Conventions に厳密に従って記述すること
   - 右辺から型が明確に判別できる場合は `var` を使用する（例: `var list = new List<int>();`）。不明瞭な場合（メソッドの戻り値など）は明示的な型名を書く。
   - クラスやメンバーのアクセス修飾子（`public`, `private` 等）は省略せず常に明示する。
   - Unityのインスペクターに公開する変数は `public` フィールドではなく `[SerializeField] private` を使用し、外部公開が必要な場合はプロパティを定義する。
+  **エラーの扱い**:
+  - `Runtime` 内のエラーケース（未初期化、引数不正、IDが見つからない等）は、警告ログではなく例外をスローする。
+  - `Editor` と `Debug` では、例外をスローしなくてもよい。
+  - 呼び出し元へ例外を伝えられない非同期処理の失敗など、スローできない場合は `LogError` を使ってよい。
+- **`sealed` 属性**:
+  - 継承する予定のないクラス（ネストしたクラスを含む）には `sealed` を付ける。
+  - 継承する必要が出たら、そのときに `sealed` を外す。
 - **パフォーマンス配慮**:
   - `Update()` などの毎フレーム処理内での `GetComponent` 呼び出しやメモリアロケーション（GC Alloc）を避ける。
   - 非同期処理では `async void` を避け、コルーチンまたは `UnityEngine.Awaitable` と `CancellationToken`（`destroyCancellationToken` 等）を適切に使用する。
