@@ -82,7 +82,6 @@ namespace UICommonComponents.Debug
 
             // 範囲外の値は PageView が例外にする。次のフレームで毎回呼ばないように、先にフィールドを戻す
             _pageCount = _appliedPageCount;
-            _index = _appliedIndex;
 
             if (isPageCountEdited)
             {
@@ -91,7 +90,17 @@ namespace UICommonComponents.Debug
 
             if (isIndexEdited)
             {
-                _pageView.SetCurrentIndex(index);
+                _index = _appliedIndex;
+
+                try
+                {
+                    _pageView.SetCurrentIndex(index);
+                }
+                finally
+                {
+                    // 先にページ数を反映していた場合に、例外でも Inspector の値を合わせる
+                    SyncFields();
+                }
             }
 
             SyncFields();

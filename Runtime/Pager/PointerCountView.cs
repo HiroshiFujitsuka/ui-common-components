@@ -21,6 +21,9 @@ namespace UICommonComponents
         [SerializeField] private Transform _pointerParent;
 
         private readonly List<PointerView> _pointers = new List<PointerView>();
+        private int _pageCount;
+        private int _currentIndex;
+        private bool _isAwakened;
 
         /// <inheritdoc/>
         /// <exception cref="InvalidOperationException">PointerView の Prefab か生成先が未設定の場合。</exception>
@@ -38,7 +41,32 @@ namespace UICommonComponents
                     $"{nameof(PointerCountView)}: PointerView の生成先が設定されていません（GameObject: {gameObject.name}）。");
             }
 
-            while (_pointers.Count < pageCount)
+            _pageCount = pageCount;
+
+            // 一度もアクティブになっていないと OnDestroy が呼ばれず、生成先にポインターが残るため、生成は Awake 以降に行う
+            if (_isAwakened)
+            {
+                RefreshPointers();
+            }
+        }
+
+        /// <inheritdoc/>
+        public override void SetCurrentIndex(int index)
+        {
+            _currentIndex = index;
+            RefreshSelection();
+        }
+
+        private void Awake()
+        {
+            _isAwakened = true;
+            RefreshPointers();
+            RefreshSelection();
+        }
+
+        private void RefreshPointers()
+        {
+            while (_pointers.Count < _pageCount)
             {
                 var pointer = Instantiate(_pointerPrefab, _pointerParent);
                 pointer.SetIndex(_pointers.Count);
@@ -48,16 +76,15 @@ namespace UICommonComponents
 
             for (var i = 0; i < _pointers.Count; i++)
             {
-                _pointers[i].gameObject.SetActive(i < pageCount);
+                _pointers[i].gameObject.SetActive(i < _pageCount);
             }
         }
 
-        /// <inheritdoc/>
-        public override void SetCurrentIndex(int index)
+        private void RefreshSelection()
         {
             for (var i = 0; i < _pointers.Count; i++)
             {
-                _pointers[i].SetSelected(i == index);
+                _pointers[i].SetSelected(i == _currentIndex);
             }
         }
 

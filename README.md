@@ -230,7 +230,7 @@ pageView.OnPrevious();
 - `IsLoop` が有効で2ページ以上ある場合は、両方のボタンを常に表示する。1ページの場合は非表示にする。
 - 次（前）のページがない場合は、`Next Button`（`Previous Button`）の GameObject を非アクティブにする。
 - 表示に表れる 1 始まりの番号は `TextCountView` だけで、コード上の index はすべて 0 始まり。
-- ポインターは、ページ数を減らしても破棄せず非アクティブにし、再利用する。位置は `Pointer Parent` の LayoutGroup が決める。`PointerCountView` を破棄すると、生成したポインターも破棄する。
+- ポインターは、ページ数を減らしても破棄せず非アクティブにし、再利用する。位置は `Pointer Parent` の LayoutGroup が決める。`PointerCountView` を破棄すると、生成したポインターも破棄する。`PointerCountView` の `Awake` より前に設定した場合、ポインターは `Awake` で生成する。
 - `SetPageCount` に 1 未満、`SetCurrentIndex` に範囲外を渡すと `ArgumentOutOfRangeException` になる。
 - `Count View` が未設定の場合は `Awake` で `InvalidOperationException` になる。表示側の参照（プレハブ、テキストなど）の未設定も `InvalidOperationException` になる。
 - 表示の更新で例外が出た場合、状態は更新済みのまま `OnIndexChanged` は通知されず、後から再通知もしない。設定の不備を直してから再生し直す。
