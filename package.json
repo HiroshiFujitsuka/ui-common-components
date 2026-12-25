@@ -3,5 +3,8 @@
   "version": "1.0.0",
   "displayName": "UI Common Components",
   "description": "UI用の汎用コンポーネント集",
-  "unity": "6000.3"
+  "unity": "6000.3",
+  "dependencies": {
+    "com.unity.modules.animation": "1.0.0"
+  }
 }
