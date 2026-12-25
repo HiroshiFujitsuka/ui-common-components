@@ -30,6 +30,7 @@ namespace UICommonComponents
         {
             if (Instance != null)
             {
+                // 既存のインスタンスで表示を続けられるため、例外ではなく警告にする
                 UnityEngine.Debug.LogWarning("GlobalToastManager が複数配置されたため、後から生成されたものを破棄します。", this);
                 Destroy(gameObject);
                 return;

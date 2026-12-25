@@ -59,7 +59,12 @@ namespace UICommonComponents.Debug
         private void ShowFailing()
         {
             // 例外のログが出た後、次のトーストが表示されることを確認する
-            _sceneManager.Show(_toastPrefab, _ => throw new InvalidOperationException("ToastDebugger の確認用の例外です。"));
+            if (_sceneManager != null)
+            {
+                _sceneManager.Show(_toastPrefab, _ => throw new InvalidOperationException("ToastDebugger の確認用の例外です。"));
+            }
+
+            // 破棄されている場合のログは ShowScene が出す
             ShowScene(1);
         }
 

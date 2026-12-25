@@ -131,7 +131,8 @@ namespace UICommonComponents
                 }
 
                 var state = _animator.GetCurrentAnimatorStateInfo(LayerIndex);
-                if (state.shortNameHash != stateHash || state.normalizedTime >= 1f)
+                // IsName は、ステート名だけの指定と "レイヤー名.ステート名" の指定の両方に一致する
+                if (!state.IsName(stateName) || state.normalizedTime >= 1f)
                 {
                     return;
                 }

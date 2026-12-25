@@ -291,7 +291,11 @@ public sealed class SimpleToastView : ToastViewBase
 {
     public override async Awaitable PlayAsync(CancellationToken token)
     {
-        await Awaitable.WaitForSecondsAsync(1f, token); // timeScale の影響を受ける
+        // timeScale が 0 でも終わるように、unscaledDeltaTime で待つ
+        for (var elapsed = 0f; elapsed < 1f; elapsed += Time.unscaledDeltaTime)
+        {
+            await Awaitable.NextFrameAsync(token);
+        }
     }
 
     public override void ResetView()
@@ -304,6 +308,7 @@ public sealed class SimpleToastView : ToastViewBase
 ### 仕様
 - `setup` は登録時ではなく、表示の直前に呼ぶ。表示中のトーストがない場合は、`Show` の中で呼ぶ。
 - View はプレハブごとにプールして再利用する。表示が終わった後に View の参照を保持しないこと。
+- `PlayAsync` が完了するまで、同じ管理クラスの後の要求は表示しない。独自の View は必ず完了するように作り、`token` のキャンセルで中断する。
 - 1件の表示（生成、`setup`、`PlayAsync`）で例外が出た場合は、ログを出して次の要求へ進む。
 - `ToastManager` を破棄すると、再生を中断し、待っている要求を破棄する。表示中の View はプールへ返却しないため、Container を残して `ToastManager` だけを破棄すると、View は画面に残る。
 - 表示の途中で `ToastManager` や Container を非アクティブにしないこと。
