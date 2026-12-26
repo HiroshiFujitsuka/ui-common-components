@@ -73,6 +73,9 @@ namespace UICommonComponents
 
             _animator.updateMode = AnimatorUpdateMode.UnscaledTime;
 
+            // カリングで再生が止まると、終了を待ち続けて次のトーストを表示できないため
+            _animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+
             await PlayStateAsync(_showStateName, token);
             await WaitAsync(_duration, token);
             await PlayStateAsync(_hideStateName, token);

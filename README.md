@@ -314,7 +314,7 @@ public sealed class SimpleToastView : ToastViewBase
 - 表示の途中で `ToastManager` や Container を非アクティブにしないこと。
 - `Show` に null を渡すと `ArgumentNullException`、Container が未設定の場合と破棄後の `Show` は `InvalidOperationException` になる。
 - `GlobalToastManager` を複数配置した場合は、警告を出して後から生成されたものを GameObject ごと破棄する。
-- `AnimationToastView` は `Time.timeScale` の影響を受けない（Animator の Update Mode を `Unscaled Time` にする）。表示時間の計測では、1フレームに進む時間の上限を `Time.maximumDeltaTime` にする。
+- `AnimationToastView` は `Time.timeScale` の影響を受けない（Animator の Update Mode を `Unscaled Time` にする）。画面外でも再生が終わるように、Culling Mode は `Always Animate` にする。どちらも再生時に上書きする。表示時間の計測では、1フレームに進む時間の上限を `Time.maximumDeltaTime` にする。
 - `AnimationToastView` は、指定したステートを再生できない場合にエラーログを出し、そのアニメーションを飛ばす。
 - `AnimationToastView` は、非表示にするときにアニメーションで変えた値を元に戻す。返却時には、テキストをプレハブの内容に戻す。
 - 優先度、重複防止、要求数の上限、タップでのスキップ、多言語対応には対応していない。
