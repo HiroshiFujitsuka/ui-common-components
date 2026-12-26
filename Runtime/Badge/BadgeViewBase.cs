@@ -13,6 +13,7 @@ namespace UICommonComponents
         [SerializeField] private GameObject _badgeObject;
 
         private int _count;
+        private bool _hasApplyFailed;
 
         /// <summary>
         /// 件数を設定する。1以上で表示、0以下で非表示にする。
@@ -22,7 +23,8 @@ namespace UICommonComponents
         public void SetCount(int count)
         {
             count = Mathf.Max(0, count);
-            if (_count == count)
+            // 反映に失敗した件数は、同じ値でもやり直す
+            if (_count == count && !_hasApplyFailed)
             {
                 return;
             }
@@ -46,8 +48,13 @@ namespace UICommonComponents
 
         private void Apply()
         {
-            // 自分自身や親を指定すると、本体まで非アクティブになる
-            if (_badgeObject == null || transform.IsChildOf(_badgeObject.transform))
+            // 途中で例外になった場合は、true のまま残る
+            _hasApplyFailed = true;
+
+            // IsChildOf は自分自身でも true になるため、別に確認する
+            if (_badgeObject == null
+                || _badgeObject.transform == transform
+                || !_badgeObject.transform.IsChildOf(transform))
             {
                 throw new InvalidOperationException(
                     $"{GetType().Name}: Badge Object には子オブジェクトを設定してください（GameObject: {gameObject.name}）。");
@@ -58,6 +65,8 @@ namespace UICommonComponents
             {
                 OnCountApplied(_count);
             }
+
+            _hasApplyFailed = false;
         }
     }
 }

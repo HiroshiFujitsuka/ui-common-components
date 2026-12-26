@@ -382,7 +382,7 @@ countBadgeView.SetCount(0);   // 非表示
 - 0 未満の件数は 0 として扱う。
 - `Show` は `SetCount(1)`、`Hide` は `SetCount(0)` と同じ。
 - `Max Count` を超える件数は、`Max Count` に `+` を付けて表示する。再生中に `Max Count` を変更した場合は、次に件数が変わったときに反映する。
-- `Badge Object` が未設定の場合と、自分自身か親を設定した場合は `InvalidOperationException` になる。`Count Text` が未設定の場合は、1 以上の件数を表示するときに `InvalidOperationException` になる。
+- `Badge Object` が未設定の場合と、子オブジェクト以外を設定した場合は `InvalidOperationException` になる。`Count Text` が未設定の場合は、1 以上の件数を表示するときに `InvalidOperationException` になる。
 - アニメーション、「NEW」の表示、0 件の表示には対応していない。
 - 動作確認は `Debug/Badge/BadgeTest.unity` を再生する。`LateCountBadgeView` は非アクティブで配置してあり、`Awake` より前の `SetCount` を確認できる。
 
