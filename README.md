@@ -258,7 +258,7 @@ pageView.OnPrevious();
 
 #### トーストのプレハブ
 1. ルートの `RectTransform` に `UI Common Components/AnimationToastView` を追加し、`Animator` を付ける。
-2. Animator Controller に開始と終了の2つのステートを作る。ステート間の遷移は作らない。クリップの `Loop Time` は無効にする。
+2. Animator Controller に開始と終了の2つのステートを作る。ステート間の遷移は作らない。クリップの `Loop Time` は無効にする。ステートと Animator の `Speed` は 0 より大きくする（再生が終わらず、後の要求が表示されなくなる）。
 3. 次の項目を設定する。製品用のプレハブは各プロジェクトで用意する（`Debug/Toast/DemoToast.prefab` は確認用）。
 
 | AnimationToastView の項目 | 内容 |
