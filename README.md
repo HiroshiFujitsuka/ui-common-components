@@ -11,6 +11,7 @@ Unity用の汎用UIスクリプト集
 | ButtonLocker | `Runtime/ButtonLocker/` | ボタンの排他制御（共有ロック `ButtonLocker`、排他ボタン `ExclusiveButton`、長押しボタン `LongPressButton`） |
 | Pager | `Runtime/Pager/` | ページ数と現在位置の管理（`PageView`）と、ポインター表示・テキスト表示 |
 | Toast | `Runtime/Toast/` | 登録順に1件ずつ表示するトースト（`ToastManager`） |
+| Badge | `Runtime/Badge/` | 件数に応じて表示を切り替えるバッジ（表示のみの `BadgeView`、件数を表示する `CountBadgeView`） |
 
 ## ButtonLocker
 
@@ -353,6 +354,37 @@ public sealed class SimpleToastView : ToastViewBase
 - `AnimationToastView` は、非表示にするときにアニメーションで変えた値を元に戻す。返却時には、テキストをプレハブの内容に戻す。
 - 優先度、重複防止、要求数の上限、タップでのスキップ、多言語対応には対応していない。
 - 動作確認は `Debug/Toast/ToastTest.unity` を再生する。下がシーン用、上が常駐を想定した表示。
+
+## Badge
+
+件数が 1 以上ならバッジを表示し、0 以下なら非表示にする。表示だけの `BadgeView` と、件数も表示する `CountBadgeView` がある。
+
+### セットアップ
+1. バッジを付ける UI に `UI Common Components/BadgeView` または `UI Common Components/CountBadgeView` を追加する。
+2. バッジの見た目を子オブジェクトとして作り、`Badge Object` に設定する（必須）。表示の切り替えはこの子オブジェクトに対して行う。
+3. `CountBadgeView` は、件数を表示する `TMP_Text` を `Count Text` に設定する（必須）。上限は `Max Count` で変更できる（初期値は 99）。
+
+製品用のプレハブは各プロジェクトで用意する。
+
+### 使い方
+```csharp
+badgeView.Show();             // BadgeView だけ
+badgeView.Hide();
+
+countBadgeView.SetCount(5);   // 「5」
+countBadgeView.SetCount(100); // 「99+」
+countBadgeView.SetCount(0);   // 非表示
+```
+
+### 仕様
+- `SetCount` が呼ばれるまでは非表示。
+- `SetCount` は `Awake` より前に呼んでも、設定した件数を保持する。
+- 0 未満の件数は 0 として扱う。
+- `Show` は `SetCount(1)`、`Hide` は `SetCount(0)` と同じ。
+- `Max Count` を超える件数は、`Max Count` に `+` を付けて表示する。再生中に `Max Count` を変更した場合は、次に件数が変わったときに反映する。
+- `Badge Object` が未設定の場合と、自分自身か親を設定した場合は `InvalidOperationException` になる。`Count Text` が未設定の場合は、1 以上の件数を表示するときに `InvalidOperationException` になる。
+- アニメーション、「NEW」の表示、0 件の表示には対応していない。
+- 動作確認は `Debug/Badge/BadgeTest.unity` を再生する。`LateCountBadgeView` は非アクティブで配置してあり、`Awake` より前の `SetCount` を確認できる。
 
 ## RecycleScrollView
 
