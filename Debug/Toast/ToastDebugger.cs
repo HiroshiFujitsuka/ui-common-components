@@ -7,7 +7,7 @@ namespace UICommonComponents.Debug
 {
     /// <summary>
     /// トースト機能の動作確認用スクリプト。実行時に操作パネルを生成する。
-    /// シーンに ToastManager、GlobalToastManager、EventSystem が必要。
+    /// シーンにシーン用と常駐用の ToastManager、EventSystem が必要。
     /// </summary>
     [AddComponentMenu("UI Common Components/ToastDebugger")]
     public sealed class ToastDebugger : MonoBehaviour
@@ -19,6 +19,7 @@ namespace UICommonComponents.Debug
         private const int BurstCount = 3;
 
         [SerializeField] private ToastManager _sceneManager;
+        [SerializeField] private ToastManager _persistentManager;
         [SerializeField] private AnimationToastView _toastPrefab;
 
         private int _messageNumber;
@@ -49,11 +50,11 @@ namespace UICommonComponents.Debug
             }
         }
 
-        private void ShowGlobal()
+        private void ShowPersistent()
         {
             _messageNumber++;
-            var message = "Global toast " + _messageNumber;
-            GlobalToastManager.Instance.Show(_toastPrefab, view => view.Initialize(message));
+            var message = "Persistent toast " + _messageNumber;
+            _persistentManager.Show(_toastPrefab, view => view.Initialize(message));
         }
 
         private void ShowFailing()
@@ -103,7 +104,7 @@ namespace UICommonComponents.Debug
 
             AddButton(panel.transform, "Scene toast", () => ShowScene(1));
             AddButton(panel.transform, "Scene toast x" + BurstCount, () => ShowScene(BurstCount));
-            AddButton(panel.transform, "Global toast", ShowGlobal);
+            AddButton(panel.transform, "Persistent toast", ShowPersistent);
             AddButton(panel.transform, "Failing setup", ShowFailing);
             AddButton(panel.transform, "Toggle timeScale 0", () => Time.timeScale = Time.timeScale > 0f ? 0f : 1f);
             AddButton(panel.transform, "Destroy ToastManager", DestroySceneManager);

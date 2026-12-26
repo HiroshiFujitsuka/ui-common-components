@@ -337,27 +337,14 @@ GameObject:
   - component: {fileID: 1469401937}
   - component: {fileID: 1469401936}
   - component: {fileID: 1469401935}
-  - component: {fileID: 1469401934}
+  - component: {fileID: 1469401939}
   m_Layer: 0
-  m_Name: GlobalToastCanvas
+  m_Name: PersistentToastCanvas
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1469401934
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1469401933}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: af3ff9142b09c3c419229a7c64d8ff31, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Personal.UICommonComponents.Runtime::UICommonComponents.GlobalToastManager
-  _container: {fileID: 1674033334}
 --- !u!114 &1469401935
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -441,6 +428,19 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 0}
+--- !u!114 &1469401939
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1469401933}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: df1e177c2c291da4d90ee427e2bcac99, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Personal.UICommonComponents.Runtime::UICommonComponents.ToastManager
+  _container: {fileID: 1674033334}
 --- !u!1 &1503357022
 GameObject:
   m_ObjectHideFlags: 0
@@ -471,6 +471,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Personal.UICommonComponents.Debug::UICommonComponents.Debug.ToastDebugger
   _sceneManager: {fileID: 1637676300}
+  _persistentManager: {fileID: 1469401939}
   _toastPrefab: {fileID: 4546831721367577453, guid: 0687dd5bbb3b27b468e352f90ef8cb66, type: 3}
 --- !u!4 &1503357024
 Transform:

@@ -10,7 +10,7 @@ Unity用の汎用UIスクリプト集
 | DisposableContainer | `Runtime/Disposables/` | 複数の `IDisposable` をまとめて破棄する |
 | ButtonLocker | `Runtime/ButtonLocker/` | ボタンの排他制御（共有ロック `ButtonLocker`、排他ボタン `ExclusiveButton`、長押しボタン `LongPressButton`） |
 | Pager | `Runtime/Pager/` | ページ数と現在位置の管理（`PageView`）と、ポインター表示・テキスト表示 |
-| Toast | `Runtime/Toast/` | 登録順に1件ずつ表示するトースト（シーン用 `ToastManager`、常駐用 `GlobalToastManager`） |
+| Toast | `Runtime/Toast/` | 登録順に1件ずつ表示するトースト（`ToastManager`） |
 
 ## ButtonLocker
 
@@ -247,14 +247,12 @@ pageView.OnPrevious();
 
 ### セットアップ
 
-#### 管理クラス
-| コンポーネント | 配置先 | 参照方法 |
-| --- | --- | --- |
-| `UI Common Components/ToastManager` | 各シーン | シーンのスクリプトから `[SerializeField]` などで参照する（シングルトンではない） |
-| `UI Common Components/GlobalToastManager` | 破棄しないシーン（アプリで1つ） | `GlobalToastManager.Instance` |
+#### ToastManager
+`UI Common Components/ToastManager` を配置し、`Container`（View を生成する `RectTransform`）を設定する（必須）。表示位置と描画順は、Container と Canvas で調整する。
 
-- どちらも `Container`（View を生成する `RectTransform`）を設定する（必須）。表示位置と描画順は、Container と Canvas で調整する。2つの表示が重ならないようにするのも、ゲーム側で行う。
-- `GlobalToastManager` は `DontDestroyOnLoad` を行わない。常駐させる場合は、配置するシーンを常駐させる。
+- シングルトンではない。シーンで使う場合は各シーンに配置し、`[SerializeField]` などで参照する。
+- 複数のシーンで使う場合は、破棄しないシーンにも配置し、下の「常駐させて使う」のようにゲーム側のクラスから参照する。
+- 複数の `ToastManager` の表示が重ならないようにするのは、ゲーム側で行う。
 
 #### トーストのプレハブ
 1. ルートの `RectTransform` に `UI Common Components/AnimationToastView` を追加し、`Animator` を付ける。
@@ -276,12 +274,49 @@ pageView.OnPrevious();
 [SerializeField] private AnimationToastView _toastPrefab;
 
 _toastManager.Show(_toastPrefab, view => view.Initialize("保存しました"));
-
-// 破棄しないシーン側のスクリプトから呼ぶ
-GlobalToastManager.Instance.Show(_globalToastPrefab, view => view.Initialize("接続しました"));
 ```
 
-`GlobalToastManager` に渡すプレハブは、破棄しないシーン側から参照する。`setup` では、シーン内のオブジェクトを参照しない（表示する前にシーンが破棄されることがある）。
+### 常駐させて使う
+少数のプレハブを複数のシーンで使い回す場合は、プレハブをまとめるクラスをゲーム側に作り、`ToastManager` と一緒に破棄しないシーンに置く。
+
+```csharp
+[DefaultExecutionOrder(-100)] // 他のコンポーネントの Awake より先に Instance を設定する
+public sealed class GameToast : MonoBehaviour
+{
+    [SerializeField] private ToastManager _manager;
+    [SerializeField] private AnimationToastView _messagePrefab;
+
+    public static GameToast Instance { get; private set; }
+
+    public void Show(string message)
+    {
+        _manager.Show(_messagePrefab, view => view.Initialize(message));
+    }
+
+    private void Awake()
+    {
+        if (Instance != null)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        Instance = this;
+    }
+
+    private void OnDestroy()
+    {
+        if (Instance == this)
+        {
+            Instance = null;
+        }
+    }
+}
+```
+
+- プレハブは、破棄しないシーン側から参照する。`setup` では、シーン内のオブジェクトを参照しない（表示する前にシーンが破棄されることがある）。
+- `ToastManager` は `DontDestroyOnLoad` を行わない。常駐させる場合は、配置するシーンを常駐させる。
+- シーンの遷移中も、待たずに表示する。
 
 ### 独自の View
 `ToastViewBase` を継承する。`PlayAsync` の完了が表示終了の通知になる。
@@ -313,12 +348,11 @@ public sealed class SimpleToastView : ToastViewBase
 - `ToastManager` を破棄すると、再生を中断し、待っている要求を破棄する。表示中の View はプールへ返却しないため、Container を残して `ToastManager` だけを破棄すると、View は画面に残る。
 - 表示の途中で `ToastManager` や Container を非アクティブにしないこと。
 - `Show` に null を渡すと `ArgumentNullException`、Container が未設定の場合と破棄後の `Show` は `InvalidOperationException` になる。
-- `GlobalToastManager` を複数配置した場合は、警告を出して後から生成されたものを GameObject ごと破棄する。
 - `AnimationToastView` は `Time.timeScale` の影響を受けない（Animator の Update Mode を `Unscaled Time` にする）。画面外でも再生が終わるように、Culling Mode は `Always Animate` にする。どちらも再生時に上書きする。表示時間の計測では、1フレームに進む時間の上限を `Time.maximumDeltaTime` にする。
 - `AnimationToastView` は、指定したステートを再生できない場合にエラーログを出し、そのアニメーションを飛ばす。
 - `AnimationToastView` は、非表示にするときにアニメーションで変えた値を元に戻す。返却時には、テキストをプレハブの内容に戻す。
 - 優先度、重複防止、要求数の上限、タップでのスキップ、多言語対応には対応していない。
-- 動作確認は `Debug/Toast/ToastTest.unity` を再生する。下がシーン用、上が常駐用の表示。
+- 動作確認は `Debug/Toast/ToastTest.unity` を再生する。下がシーン用、上が常駐を想定した表示。
 
 ## RecycleScrollView
 

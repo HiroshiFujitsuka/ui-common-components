@@ -7,14 +7,16 @@ namespace UICommonComponents
 {
     /// <summary>
     /// トーストの表示要求を受け付け、登録順に1件ずつ表示する。
-    /// シーンに配置し、シーンのスクリプトから参照する。
+    /// シーンに配置し、スクリプトから参照する。
     /// </summary>
     /// <remarks>
+    /// 破棄しないシーンに配置して使う場合は、シーンが破棄されても表示を続ける。
+    /// プレハブは破棄しないシーン側から参照し、<see cref="Show{T}"/> の setup ではシーン内のオブジェクトを参照しないこと。
     /// View はプレハブごとにプールする。このコンポーネントを破棄すると再生を中断し、表示中の View はプールへ返却しない。
     /// View は Container の子のため、Container と一緒に破棄される。
     /// </remarks>
     [AddComponentMenu("UI Common Components/ToastManager")]
-    public class ToastManager : MonoBehaviour
+    public sealed class ToastManager : MonoBehaviour
     {
         [Tooltip("トーストの View を生成する親")]
         [SerializeField] private RectTransform _container;
@@ -63,19 +65,12 @@ namespace UICommonComponents
             }
         }
 
-        /// <summary>
-        /// 設定を検証する。
-        /// </summary>
-        /// <exception cref="InvalidOperationException">Container が未設定の場合。</exception>
-        protected virtual void Awake()
+        private void Awake()
         {
             ValidateContainer();
         }
 
-        /// <summary>
-        /// 待っている表示要求を破棄する。
-        /// </summary>
-        protected virtual void OnDestroy()
+        private void OnDestroy()
         {
             _requests.Clear();
         }
