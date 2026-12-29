@@ -443,6 +443,12 @@ public sealed class MyCell : MonoBehaviour
 private readonly HashSet<int> _selected = new HashSet<int>();
 private readonly List<MyCell> _found = new List<MyCell>();
 
+public override void SetDataList(IReadOnlyList<string> dataList)
+{
+    _selected.Clear(); // 差し替えのたびに選択を解除する
+    base.SetDataList(dataList);
+}
+
 public void Select(int dataIndex)
 {
     _selected.Add(dataIndex);
@@ -466,6 +472,7 @@ protected override void UpdateCell(MyCell cell, int dataIndex, string data)
 }
 ```
 
+- データリストの差し替えのたびに必要な処理は、`SetDataList` をオーバーライドして追加できる。
 - `results` はクリアしてから結果を入れる。null を渡すと `ArgumentNullException` になる（`action` も同じ）。
 - 画面外に保持している予備のセルも対象になる。
 - 無限スクロールでは、同じデータインデックスのセルが複数該当することがある。

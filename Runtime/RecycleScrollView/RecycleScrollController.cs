@@ -71,9 +71,10 @@ namespace UICommonComponents
 
         /// <summary>
         /// データリストを設定して表示を更新する。リストは参照保持のため、要素を増減・変更した後は <see cref="Refresh"/> を呼ぶこと。
+        /// 選択状態の解除など、差し替えのたびに必要な処理がある場合は、派生コントローラーでオーバーライドできる。
         /// </summary>
         /// <param name="dataList">表示するデータリスト。</param>
-        public void SetDataList(IReadOnlyList<TData> dataList)
+        public virtual void SetDataList(IReadOnlyList<TData> dataList)
         {
             _dataList = dataList;
             Refresh();

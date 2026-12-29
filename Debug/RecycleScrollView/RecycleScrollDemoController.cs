@@ -5,7 +5,6 @@ namespace UICommonComponents.Debug
 {
     /// <summary>
     /// RecycleScrollView のデモ用コントローラー。データは文字列。セルのクリックで複数選択できる。
-    /// 選択はデータインデックスで持つため、別のデータリストに差し替える場合は先に <see cref="ClearSelection"/> を呼ぶこと。
     /// </summary>
     public sealed class RecycleScrollDemoController : RecycleScrollController<string, RecycleScrollDemoCell>
     {
@@ -30,6 +29,16 @@ namespace UICommonComponents.Debug
         public int SelectedCount
         {
             get { return _selectedIndices.Count; }
+        }
+
+        /// <summary>
+        /// 選択をすべて解除してから、データリストを設定して表示を更新する。
+        /// </summary>
+        /// <param name="dataList">表示するデータリスト。</param>
+        public override void SetDataList(IReadOnlyList<string> dataList)
+        {
+            _selectedIndices.Clear();
+            base.SetDataList(dataList);
         }
 
         /// <summary>
@@ -76,12 +85,13 @@ namespace UICommonComponents.Debug
         }
 
         /// <summary>
-        /// 指定した件数以上のデータインデックスの選択を取り除く。表示は更新しないため、後で Refresh を呼ぶこと。
+        /// データリストの範囲外になった選択を取り除き、データ件数の変更を反映して表示を更新する。
         /// </summary>
-        /// <param name="dataCount">データ件数。</param>
-        public void TrimSelection(int dataCount)
+        public void TrimSelection()
         {
+            var dataCount = DataList != null ? DataList.Count : 0;
             _selectedIndices.RemoveWhere(index => index >= dataCount);
+            Refresh();
         }
 
         /// <summary>

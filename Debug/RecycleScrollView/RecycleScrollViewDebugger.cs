@@ -100,8 +100,7 @@ namespace UICommonComponents.Debug
         {
             var removeCount = Mathf.Min(count, _dataList.Count);
             _dataList.RemoveRange(_dataList.Count - removeCount, removeCount);
-            _controller.TrimSelection(_dataList.Count);
-            _controller.Refresh();
+            _controller.TrimSelection();
         }
 
         private void LogUpdatedCells(int count)
