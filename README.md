@@ -415,6 +415,50 @@ controller.SetDataList(list);        // リストは参照保持。内容変更�
 controller.ScrollToIndex(50, true);  // true でアニメーション
 ```
 
+### 表示中のセルだけを更新する
+レイアウトを変えずに一部のセルの表示だけを変える場合は、派生コントローラーから次のメソッド（すべて `protected`）を使う。
+
+| メソッド | 内容 |
+| --- | --- |
+| `FindCellsByIndex(dataIndex, results)` | データインデックスに該当するセルをすべて取得し、件数を返す |
+| `FindCellsByData(data, results)` | データに該当するセルをすべて取得し、件数を返す（`EqualityComparer<TData>.Default` で比較） |
+| `ApplyToCells(action)` | 使用中のセルすべてに処理を実行する。`UpdateCell` をそのまま渡せる |
+
+```csharp
+// MyController の中。選択状態はセルではなくコントローラー（またはデータ）で持つ
+private readonly HashSet<int> _selected = new HashSet<int>();
+private readonly List<MyCell> _found = new List<MyCell>();
+
+public void Select(int dataIndex)
+{
+    _selected.Add(dataIndex);
+    FindCellsByIndex(dataIndex, _found);
+    foreach (var cell in _found)
+    {
+        cell.SetSelected(true);
+    }
+}
+
+public void ClearSelection()
+{
+    _selected.Clear();
+    ApplyToCells(UpdateCell);
+}
+
+protected override void UpdateCell(MyCell cell, int dataIndex, string data)
+{
+    cell.Label.text = data;
+    cell.SetSelected(_selected.Contains(dataIndex)); // オン・オフの両方を反映する
+}
+```
+
+- `results` はクリアしてから結果を入れる。null を渡すと `ArgumentNullException` になる（`action` も同じ）。
+- 画面外に保持している予備のセルも対象になる。
+- 無限スクロールでは、同じデータインデックスのセルが複数該当することがある。
+- 取得したセルは別のデータの表示に使い回されるため、保持しない。
+- `ApplyToCells` の処理中に `Refresh`、`SetDataList`、`ScrollToIndex`、`Dispose` を呼ばない。
+- `Dispose` などで View から切り離された後は、検索は 0 件、`ApplyToCells` は何もしない。
+
 ### Inspector 設定
 - Direction: Vertical / Horizontal
 - Column Count: 1 でリスト、2 以上でグリッド（2 以上では Loop Mode は Finite 固定）
@@ -429,4 +473,4 @@ controller.ScrollToIndex(50, true);  // true でアニメーション
 - 表示セルにデータが収まる場合は、有限・無限ともスクロールしない。
 - 設定の不備は例外になる。`ScrollRect` / Content の未設定と `Cell Prefab` の不備（未設定・ストレッチアンカー・サイズが 0 以下）は `InvalidOperationException`、セルプレハブに `TCell` が付いていない場合は `MissingComponentException`。
 - 無限スクロールの巻き戻し時は ScrollRect の速度・ドラッグ基準位置を補正している。
-- 動作確認用に `Debug/RecycleScrollView/` に Debugger とデモ用 Controller / Cell がある。
+- 動作確認用に `Debug/RecycleScrollView/` に Debugger とデモ用 Controller / Cell がある。セルのクリックか操作パネルで複数選択を試せる。

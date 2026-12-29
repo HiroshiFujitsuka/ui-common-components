@@ -127,6 +127,118 @@ namespace UICommonComponents
         /// <param name="data">表示するデータ。</param>
         protected abstract void UpdateCell(TCell cell, int dataIndex, TData data);
 
+        /// <summary>
+        /// 指定したデータインデックスを表示している使用中のセルをすべて取得する。
+        /// </summary>
+        /// <remarks>
+        /// 画面外に保持している予備のセルも対象になる。無限スクロールでは、同じデータインデックスのセルが複数該当することがある。
+        /// 取得したセルは別のデータの表示に使い回されるため、保持しないこと。
+        /// 選択状態など残したい状態は派生コントローラーかデータ側で持ち、<see cref="UpdateCell"/> でオン・オフの両方を反映すること。
+        /// </remarks>
+        /// <param name="dataIndex">検索するデータインデックス。</param>
+        /// <param name="results">結果を受け取るリスト。クリアしてから該当するセルを追加する。</param>
+        /// <returns>該当したセルの数。該当するセルがない場合や、View から切り離された後は 0。</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="results"/> が null の場合。</exception>
+        protected int FindCellsByIndex(int dataIndex, List<TCell> results)
+        {
+            if (results == null)
+            {
+                throw new ArgumentNullException(nameof(results));
+            }
+
+            results.Clear();
+            for (var i = 0; i < _cells.Length; i++)
+            {
+                if (TryGetActiveCell(i, out TCell cell, out int cellDataIndex) && cellDataIndex == dataIndex)
+                {
+                    results.Add(cell);
+                }
+            }
+
+            return results.Count;
+        }
+
+        /// <summary>
+        /// 指定したデータを表示している使用中のセルをすべて取得する。
+        /// データは <see cref="EqualityComparer{T}.Default"/> で比較し、等しいデータが複数ある場合はそのすべてが該当する。
+        /// </summary>
+        /// <remarks>
+        /// 画面外に保持している予備のセルも対象になる。無限スクロールでは、同じデータインデックスのセルが複数該当することがある。
+        /// 取得したセルは別のデータの表示に使い回されるため、保持しないこと。
+        /// 選択状態など残したい状態は派生コントローラーかデータ側で持ち、<see cref="UpdateCell"/> でオン・オフの両方を反映すること。
+        /// </remarks>
+        /// <param name="data">検索するデータ。</param>
+        /// <param name="results">結果を受け取るリスト。クリアしてから該当するセルを追加する。</param>
+        /// <returns>該当したセルの数。該当するセルがない場合や、View から切り離された後は 0。</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="results"/> が null の場合。</exception>
+        protected int FindCellsByData(TData data, List<TCell> results)
+        {
+            if (results == null)
+            {
+                throw new ArgumentNullException(nameof(results));
+            }
+
+            results.Clear();
+            var comparer = EqualityComparer<TData>.Default;
+            for (var i = 0; i < _cells.Length; i++)
+            {
+                if (TryGetActiveCell(i, out TCell cell, out int cellDataIndex) && comparer.Equals(_dataList[cellDataIndex], data))
+                {
+                    results.Add(cell);
+                }
+            }
+
+            return results.Count;
+        }
+
+        /// <summary>
+        /// 使用中のセルすべてに処理を実行する。<see cref="UpdateCell"/> をそのまま渡すと、レイアウトを変えずに表示だけを更新できる。
+        /// View から切り離された後は何もしない。
+        /// </summary>
+        /// <remarks>
+        /// 画面外に保持している予備のセルも対象になる。無限スクロールでは、同じデータインデックスのセルが複数該当することがある。
+        /// 取得したセルは別のデータの表示に使い回されるため、保持しないこと。
+        /// 選択状態など残したい状態は派生コントローラーかデータ側で持ち、<see cref="UpdateCell"/> でオン・オフの両方を反映すること。
+        /// 処理の中で <see cref="Refresh"/>、<see cref="SetDataList"/>、<see cref="ScrollToIndex"/>、<see cref="Dispose"/> を呼ばないこと。
+        /// </remarks>
+        /// <param name="action">実行する処理。引数はセル、データインデックス、データ。</param>
+        /// <exception cref="ArgumentNullException"><paramref name="action"/> が null の場合。</exception>
+        protected void ApplyToCells(Action<TCell, int, TData> action)
+        {
+            if (action == null)
+            {
+                throw new ArgumentNullException(nameof(action));
+            }
+
+            for (var i = 0; i < _cells.Length; i++)
+            {
+                if (TryGetActiveCell(i, out TCell cell, out int dataIndex))
+                {
+                    action(cell, dataIndex, _dataList[dataIndex]);
+                }
+            }
+        }
+
+        private bool TryGetActiveCell(int cellIndex, out TCell cell, out int dataIndex)
+        {
+            cell = null;
+            dataIndex = -1;
+            if (_view == null || _dataList == null)
+            {
+                return false;
+            }
+
+            cell = _cells[cellIndex];
+            if (cell == null)
+            {
+                return false;
+            }
+
+            // Refresh 前にリストの要素が減っている場合があるため、現在の件数でも確認する
+            dataIndex = _view.GetDataIndex(cellIndex);
+            return dataIndex >= 0 && dataIndex < _dataList.Count;
+        }
+
         private void CreateCell(int cellIndex, RectTransform cell)
         {
             if (cellIndex >= _cells.Length)
