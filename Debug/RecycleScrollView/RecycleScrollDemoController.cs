@@ -5,6 +5,7 @@ namespace UICommonComponents.Debug
 {
     /// <summary>
     /// RecycleScrollView のデモ用コントローラー。データは文字列。セルのクリックで複数選択できる。
+    /// 選択はデータインデックスで持つため、別のデータリストに差し替える場合は先に <see cref="ClearSelection"/> を呼ぶこと。
     /// </summary>
     public sealed class RecycleScrollDemoController : RecycleScrollController<string, RecycleScrollDemoCell>
     {

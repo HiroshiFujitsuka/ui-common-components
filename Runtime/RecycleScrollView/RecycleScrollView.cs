@@ -727,19 +727,23 @@ namespace UICommonComponents
 
         private void EnsurePool()
         {
+            // セルの生成や非アクティブ化のコールバックから、古い割り当てが見えないように先に無効化する
+            InvalidateCellRows();
+
             var needed = _poolRows * _cols;
             while (_cellCount < needed)
             {
                 CreateCell();
             }
 
+            HideAllCells();
+        }
+
+        private void InvalidateCellRows()
+        {
             for (var i = 0; i < _cellCount; i++)
             {
                 _cellRow[i] = InvalidRow;
-                if (_cellRects[i].gameObject.activeSelf)
-                {
-                    _cellRects[i].gameObject.SetActive(false);
-                }
             }
 
             _shownFirst = InvalidRow;
@@ -774,17 +778,14 @@ namespace UICommonComponents
 
         private void HideAllCells()
         {
+            InvalidateCellRows();
             for (var i = 0; i < _cellCount; i++)
             {
-                _cellRow[i] = InvalidRow;
                 if (_cellRects[i].gameObject.activeSelf)
                 {
                     _cellRects[i].gameObject.SetActive(false);
                 }
             }
-
-            _shownFirst = InvalidRow;
-            _shownLast = InvalidRow;
         }
 
         private void UpdateVisibleCells(bool force)

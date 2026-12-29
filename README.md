@@ -425,6 +425,20 @@ controller.ScrollToIndex(50, true);  // true でアニメーション
 | `ApplyToCells(action)` | 使用中のセルすべてに処理を実行する。`UpdateCell` をそのまま渡せる |
 
 ```csharp
+// 選択表示を追加した MyCell
+public sealed class MyCell : MonoBehaviour
+{
+    public TMP_Text Label;
+    public GameObject SelectedMark;
+
+    public void SetSelected(bool isSelected)
+    {
+        SelectedMark.SetActive(isSelected);
+    }
+}
+```
+
+```csharp
 // MyController の中。選択状態はセルではなくコントローラー（またはデータ）で持つ
 private readonly HashSet<int> _selected = new HashSet<int>();
 private readonly List<MyCell> _found = new List<MyCell>();
