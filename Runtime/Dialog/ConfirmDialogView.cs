@@ -85,12 +85,23 @@ namespace UICommonComponents
 
         private void HandleOkClicked()
         {
-            CloseAfter(OkClicked);
+            NotifyAndClose(OkClicked);
         }
 
         private void HandleCancelClicked()
         {
-            CloseAfter(CancelClicked);
+            NotifyAndClose(CancelClicked);
+        }
+
+        private void NotifyAndClose(Action notification)
+        {
+            // 選択中のボタンへの決定入力（Enter キーなど）は、レイキャストを止めても届くため無視する
+            if (!IsInputEnabled)
+            {
+                return;
+            }
+
+            CloseAfter(notification);
         }
     }
 }
