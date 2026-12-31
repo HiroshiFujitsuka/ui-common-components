@@ -8,7 +8,7 @@ namespace UICommonComponents.Debug
 {
     /// <summary>
     /// RecycleScrollView の動作確認用スクリプト。実行時に UGUI の操作パネルを自動生成し、
-    /// データ増減・ジャンプ・再描画を試せる。シーンに EventSystem が必要。
+    /// データ増減・ジャンプ・再描画・複数選択を試せる。セルのクリックでも選択を切り替えられる。シーンに EventSystem が必要。
     /// </summary>
     public sealed class RecycleScrollViewDebugger : MonoBehaviour
     {
@@ -28,6 +28,7 @@ namespace UICommonComponents.Debug
         private int _shownCount = -1;
         private int _shownFirst = int.MinValue;
         private int _shownSnapped = int.MinValue;
+        private int _shownSelected = -1;
 
         private void Start()
         {
@@ -70,7 +71,8 @@ namespace UICommonComponents.Debug
         private void UpdateStatus()
         {
             var first = _controller.FirstVisibleIndex;
-            if (_shownCount == _dataList.Count && _shownFirst == first && _shownSnapped == _lastSnapped)
+            var selected = _controller.SelectedCount;
+            if (_shownCount == _dataList.Count && _shownFirst == first && _shownSnapped == _lastSnapped && _shownSelected == selected)
             {
                 return;
             }
@@ -78,8 +80,9 @@ namespace UICommonComponents.Debug
             _shownCount = _dataList.Count;
             _shownFirst = first;
             _shownSnapped = _lastSnapped;
+            _shownSelected = selected;
             // GC Alloc を避けるため、書式引数を渡して TMP 内部のバッファで組み立てる
-            _statusText.SetText("Count: {0}\nFirstVisible: {1}\nLastSnapped: {2}", _shownCount, first, _lastSnapped);
+            _statusText.SetText("Count: {0}\nFirstVisible: {1}\nLastSnapped: {2}\nSelected: {3}", _shownCount, first, _lastSnapped, selected);
         }
 
         private void AddItems(int count)
@@ -97,7 +100,12 @@ namespace UICommonComponents.Debug
         {
             var removeCount = Mathf.Min(count, _dataList.Count);
             _dataList.RemoveRange(_dataList.Count - removeCount, removeCount);
-            _controller.Refresh();
+            _controller.TrimSelection();
+        }
+
+        private void LogUpdatedCells(int count)
+        {
+            UnityEngine.Debug.Log("[RecycleScrollViewDebugger] Index " + _jumpIndex + " の更新セル数: " + count);
         }
 
         private void AddJumpIndex(int delta)
@@ -140,7 +148,7 @@ namespace UICommonComponents.Debug
             layout.childForceExpandHeight = false;
             panel.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-            _statusText = CreateText(panel.transform, string.Empty, RowHeight * 2f);
+            _statusText = CreateText(panel.transform, string.Empty, RowHeight * 2.2f);
 
             Transform dataRow = CreateRow(panel.transform);
             CreateButton(dataRow, "+10", () => AddItems(10));
@@ -157,6 +165,11 @@ namespace UICommonComponents.Debug
             Transform jumpRow = CreateRow(panel.transform);
             CreateButton(jumpRow, "Jump", () => _controller.ScrollToIndex(_jumpIndex, false));
             CreateButton(jumpRow, "Animate", () => _controller.ScrollToIndex(_jumpIndex, true));
+
+            Transform selectRow = CreateRow(panel.transform);
+            CreateButton(selectRow, "SelIndex", () => LogUpdatedCells(_controller.ToggleSelection(_jumpIndex)));
+            CreateButton(selectRow, "SelData", () => LogUpdatedCells(_controller.ToggleSelectionByData(_jumpIndex)));
+            CreateButton(selectRow, "Clear", () => _controller.ClearSelection());
         }
 
         private static TMP_Text CreateText(Transform parent, string text, float height)

@@ -209,6 +209,28 @@ namespace UICommonComponents
             }
         }
 
+        /// <summary>
+        /// 指定したセルに現在割り当てられているデータインデックスを取得する。画面外に保持している予備のセルも対象になる。
+        /// </summary>
+        /// <param name="cellIndex">プール内のセルのインデックス。</param>
+        /// <returns>データインデックス。cellIndex が範囲外、セルが未使用、またはデータ件数以上になる場合は -1。</returns>
+        internal int GetDataIndex(int cellIndex)
+        {
+            if (cellIndex < 0 || cellIndex >= _cellCount || _dataCount <= 0)
+            {
+                return -1;
+            }
+
+            var row = _cellRow[cellIndex];
+            if (row == InvalidRow)
+            {
+                return -1;
+            }
+
+            var dataIndex = ToDataIndex(row, cellIndex % _cols);
+            return dataIndex < _dataCount ? dataIndex : -1;
+        }
+
         private void DetachBinding()
         {
             if (!_hasBinding)
@@ -705,19 +727,23 @@ namespace UICommonComponents
 
         private void EnsurePool()
         {
+            // セルの生成や非アクティブ化のコールバックから、古い割り当てが見えないように先に無効化する
+            InvalidateCellRows();
+
             var needed = _poolRows * _cols;
             while (_cellCount < needed)
             {
                 CreateCell();
             }
 
+            HideAllCells();
+        }
+
+        private void InvalidateCellRows()
+        {
             for (var i = 0; i < _cellCount; i++)
             {
                 _cellRow[i] = InvalidRow;
-                if (_cellRects[i].gameObject.activeSelf)
-                {
-                    _cellRects[i].gameObject.SetActive(false);
-                }
             }
 
             _shownFirst = InvalidRow;
@@ -752,17 +778,14 @@ namespace UICommonComponents
 
         private void HideAllCells()
         {
+            InvalidateCellRows();
             for (var i = 0; i < _cellCount; i++)
             {
-                _cellRow[i] = InvalidRow;
                 if (_cellRects[i].gameObject.activeSelf)
                 {
                     _cellRects[i].gameObject.SetActive(false);
                 }
             }
-
-            _shownFirst = InvalidRow;
-            _shownLast = InvalidRow;
         }
 
         private void UpdateVisibleCells(bool force)
@@ -877,7 +900,7 @@ namespace UICommonComponents
 
                         _cellRow[cellIndex] = row;
                         var rect = _cellRects[cellIndex];
-                        var dataIndex = _isInfinite ? Mod(row, _rowCount) : (row * _cols) + col;
+                        var dataIndex = ToDataIndex(row, col);
                         if (dataIndex >= _dataCount)
                         {
                             if (rect.gameObject.activeSelf)
@@ -902,6 +925,14 @@ namespace UICommonComponents
             {
                 _isUpdating = wasUpdating;
             }
+        }
+
+        /// <summary>
+        /// （仮想）行と列をデータインデックスに変換する。無限スクロール時は周回分を戻す。データ件数以上の値を返すことがある。
+        /// </summary>
+        private int ToDataIndex(int row, int col)
+        {
+            return _isInfinite ? Mod(row, _rowCount) : (row * _cols) + col;
         }
 
         private void SetCellPosition(RectTransform rect, int row, int col)
