@@ -74,14 +74,14 @@ namespace UICommonComponents
 
         /// <summary>
         /// 入力を受け付けている場合は true。開閉の演出中と、閉じ始めた後は false。
+        /// アニメーションが <see cref="UnityEngine.CanvasGroup.blocksRaycasts"/> を変更しても影響を受けない。
         /// </summary>
-        internal bool IsInputEnabled
-        {
-            get { return CanvasGroup.blocksRaycasts; }
-        }
+        internal bool IsInputEnabled { get; private set; }
 
         internal void SetInputEnabled(bool isEnabled)
         {
+            IsInputEnabled = isEnabled;
+
             // interactable はボタンの見た目が変わるため、レイキャストのみ切り替える
             CanvasGroup.blocksRaycasts = isEnabled;
         }

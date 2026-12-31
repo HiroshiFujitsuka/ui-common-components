@@ -149,7 +149,7 @@ handle.Closed += OnDialogClosed;
 
 - `OkClicked` と `CancelClicked` は、ボタンを押した時点（閉じる前）に届く。`Closed` は、閉じるアニメーションが終わり、View を返却した後に届く。
 - ボタンを押すと、通知先が未登録でも閉じる。通知先で例外が出た場合は閉じない。背景のタップでは閉じない。
-- 開閉のアニメーション中は、ボタンへの入力をすべて無視する（選択中のボタンに届く Enter キーなども含む）。
+- 開閉のアニメーション中にボタンが押されても、`OkClicked` と `CancelClicked` は通知しない（選択中のボタンに届く Enter キーなども含む）。`ExclusiveButton` や `Button` の `On Click ()` に別に登録した処理は止めない。
 - `OkClicked` と `CancelClicked` には、`async` のラムダ式やメソッドを登録しない。最初の `await` で完了したとみなされ、処理の途中でダイアログが閉じる。
 - `SetContent` の3つの引数に既定値はない。null は `ArgumentNullException` になる。空文字は指定できる。
 - 渡された文字列を表示するだけなので、翻訳した文字列を渡す。表示中の言語の切り替えには追従しない。
@@ -222,6 +222,7 @@ public sealed class FadeDialogAnimation : IDialogAnimation
 - View はビルダーがプールする。閉じた後に View の参照を保持しないこと。
 - `builder.Dispose()` と `DialogStack` の破棄では、対象のダイアログを演出なしで閉じる。
 - `Build` は `DialogStack` の `Awake` より後に呼ぶ。配置されていない場合は `InvalidOperationException` になる。
+- `MessageDialogView` は、開閉のアニメーション中に OK ボタンが押されても `OkClicked` を通知しない（選択中のボタンに届く Enter キーなども含む）。`Button` の `On Click ()` に別に登録した処理は止めない。
 - Android の戻るボタンと、キーボード・ゲームパッドのフォーカス制御には対応していない。
 - 動作確認は `Debug/Dialog/DialogTest.unity` を再生する。
 
