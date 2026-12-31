@@ -21,13 +21,16 @@ namespace UICommonComponents.Debug
 
         [SerializeField] private MessageDialogView _messagePrefab;
         [SerializeField] private DialogDemoView _demoPrefab;
+        [SerializeField] private ConfirmDialogView _confirmPrefab;
 
         private DialogStack _stack;
         private DialogBuilder<MessageDialogView> _messageBuilder;
         private DialogBuilder<DialogDemoView> _demoBuilder;
+        private DialogBuilder<ConfirmDialogView> _confirmBuilder;
         private TMP_Text _statusText;
         private int _shownCount = -1;
         private int _messageNumber;
+        private int _confirmNumber;
 
         private void Start()
         {
@@ -35,6 +38,7 @@ namespace UICommonComponents.Debug
             _stack = DialogStack.Instance;
             _messageBuilder = new DialogBuilder<MessageDialogView>(_messagePrefab, animation);
             _demoBuilder = new DialogBuilder<DialogDemoView>(_demoPrefab, animation);
+            _confirmBuilder = new DialogBuilder<ConfirmDialogView>(_confirmPrefab, animation);
             BuildPanel();
         }
 
@@ -51,6 +55,7 @@ namespace UICommonComponents.Debug
         {
             _messageBuilder?.Dispose();
             _demoBuilder?.Dispose();
+            _confirmBuilder?.Dispose();
         }
 
         private void ShowMessage(DialogScope scope)
@@ -70,7 +75,7 @@ namespace UICommonComponents.Debug
         {
             var handle = _messageBuilder.Build(DialogScope.Scene, view => view.SetMessage("Waiting for close"));
             yield return handle;
-            UnityEngine.Debug.Log("[DialogDebugger] Closed");
+            Log("Closed");
         }
 
         private void ShowItemList()
@@ -102,6 +107,32 @@ namespace UICommonComponents.Debug
             });
         }
 
+        private void ShowConfirmDialog(Action onOk = null)
+        {
+            _confirmNumber++;
+            var message = "Confirm " + _confirmNumber;
+            var handle = _confirmBuilder.Build(DialogScope.Scene, view =>
+            {
+                view.SetContent(message, "OK " + _confirmNumber, "Cancel " + _confirmNumber);
+                view.OkClicked += () => Log(message + ": OkClicked");
+                view.CancelClicked += () => Log(message + ": CancelClicked");
+                view.OkClicked += onOk;
+            });
+            handle.Closed += () => Log(message + ": Closed");
+        }
+
+        private void ShowEmptyConfirmDialog()
+        {
+            // 何も設定せずに開き、前回の文言やイベントが残っていないことを確認する
+            var handle = _confirmBuilder.Build(DialogScope.Scene);
+            handle.Closed += () => Log("Empty confirm: Closed");
+        }
+
+        private static void Log(string message)
+        {
+            UnityEngine.Debug.Log("[DialogDebugger] " + message);
+        }
+
         private void BuildPanel()
         {
             var panel = new GameObject(
@@ -131,6 +162,9 @@ namespace UICommonComponents.Debug
             AddButton(panel.transform, "Global message", () => ShowMessage(DialogScope.Global));
             AddButton(panel.transform, "Global in 2s", () => StartCoroutine(ShowGlobalLater()));
             AddButton(panel.transform, "Item flow", ShowItemList);
+            AddButton(panel.transform, "Confirm", () => ShowConfirmDialog());
+            AddButton(panel.transform, "Confirm (OK: next)", () => ShowConfirmDialog(() => ShowConfirmDialog()));
+            AddButton(panel.transform, "Confirm (no setup)", ShowEmptyConfirmDialog);
             AddButton(panel.transform, "Yield until closed", () => StartCoroutine(ShowAndWait()));
             AddButton(panel.transform, "CloseAll(Scene)", () => _stack.CloseAll(DialogScope.Scene));
             AddButton(panel.transform, "CloseAll", _stack.CloseAll);

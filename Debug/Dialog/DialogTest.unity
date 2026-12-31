@@ -150,6 +150,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Personal.UICommonComponents.Debug::UICommonComponents.Debug.DialogDebugger
   _messagePrefab: {fileID: 2591050455486920456, guid: fcb4b86c4b3c49043b44e21fd91302f9, type: 3}
   _demoPrefab: {fileID: 4986501317892181695, guid: 9e790b4a334578842bb749783d645cf6, type: 3}
+  _confirmPrefab: {fileID: 4377993828231035556, guid: acc4d8eaef358174ebf28c265a761ece, type: 3}
 --- !u!4 &373891353
 Transform:
   m_ObjectHideFlags: 0
