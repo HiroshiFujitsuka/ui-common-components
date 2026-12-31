@@ -42,6 +42,12 @@ namespace UICommonComponents
 
         private void HandleOkClicked()
         {
+            // 選択中のボタンへの決定入力（Enter キーなど）は、レイキャストを止めても届くため無視する
+            if (!IsInputEnabled)
+            {
+                return;
+            }
+
             CloseAfter(OkClicked);
         }
     }

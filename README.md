@@ -182,6 +182,7 @@ public sealed class FadeDialogAnimation : IDialogAnimation
 - View はビルダーがプールする。閉じた後に View の参照を保持しないこと。
 - `builder.Dispose()` と `DialogStack` の破棄では、対象のダイアログを演出なしで閉じる。
 - `Build` は `DialogStack` の `Awake` より後に呼ぶ。配置されていない場合は `InvalidOperationException` になる。
+- `MessageDialogView` は、開閉のアニメーション中のボタンへの入力をすべて無視する（選択中のボタンに届く Enter キーなども含む）。
 - Android の戻るボタンと、キーボード・ゲームパッドのフォーカス制御には対応していない。
 - 動作確認は `Debug/Dialog/DialogTest.unity` を再生する。
 

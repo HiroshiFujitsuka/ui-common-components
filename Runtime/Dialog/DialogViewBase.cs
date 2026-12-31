@@ -72,6 +72,14 @@ namespace UICommonComponents
         {
         }
 
+        /// <summary>
+        /// 入力を受け付けている場合は true。開閉の演出中と、閉じ始めた後は false。
+        /// </summary>
+        internal bool IsInputEnabled
+        {
+            get { return CanvasGroup.blocksRaycasts; }
+        }
+
         internal void SetInputEnabled(bool isEnabled)
         {
             // interactable はボタンの見た目が変わるため、レイキャストのみ切り替える
