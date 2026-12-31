@@ -6,7 +6,7 @@ Unity用の汎用UIスクリプト集
 | コンポーネント | 場所 | 概要 |
 | --- | --- | --- |
 | RecycleScrollView | `Runtime/RecycleScrollView/` | セルを再利用して大量データを表示するスクロール（リスト／グリッド、有限／無限、スナップ対応） |
-| Dialog | `Runtime/Dialog/` | ダイアログの生成・プール・表示順管理と、汎用メッセージダイアログ |
+| Dialog | `Runtime/Dialog/` | ダイアログの生成・プール・表示順管理と、汎用のメッセージダイアログ・確認ダイアログ |
 | DisposableContainer | `Runtime/Disposables/` | 複数の `IDisposable` をまとめて破棄する |
 | ButtonLocker | `Runtime/ButtonLocker/` | ボタンの排他制御（共有ロック `ButtonLocker`、排他ボタン `ExclusiveButton`、長押しボタン `LongPressButton`） |
 | Pager | `Runtime/Pager/` | ページ数と現在位置の管理（`PageView`）と、ポインター表示・テキスト表示 |
@@ -114,6 +114,46 @@ handle.Close();                         // コードから閉じる（Dispose() 
 
 DialogStack.Instance.CloseAll(DialogScope.Scene); // 画面遷移時に呼ぶ
 ```
+
+### 確認ダイアログ（ConfirmDialogView）
+メッセージと OK・キャンセルボタンを持つ汎用の確認ダイアログ。プレハブのルートに `UI Common Components/ConfirmDialogView` を付け、次の項目を設定する。
+
+| ConfirmDialogView の項目 | 内容 |
+| --- | --- |
+| Animation Target | 拡大縮小する子オブジェクト（任意。未設定の場合はルート） |
+| Message Text | メッセージ（TMP） |
+| Ok Text | OK ボタンの文言（TMP） |
+| Cancel Text | キャンセルボタンの文言（TMP） |
+| Ok Button | OK ボタン（`ExclusiveButton`） |
+| Cancel Button | キャンセルボタン（`ExclusiveButton`） |
+
+`Animation Target` 以外はすべて必須。未設定がある場合は `InvalidOperationException` になる。
+
+```csharp
+var confirmBuilder = new DialogBuilder<ConfirmDialogView>(confirmPrefab, new MyDialogAnimation());
+
+IDialogHandle handle = confirmBuilder.Build(DialogScope.Scene, view =>
+{
+    view.SetContent("データを削除しますか？", "削除する", "やめる");
+    view.OkClicked += DeleteData;
+    view.CancelClicked += PlayCancelSe;
+});
+handle.Closed += OnDialogClosed;
+```
+
+| 閉じ方 | `OkClicked` | `CancelClicked` | `IDialogHandle.Closed` |
+| --- | --- | --- | --- |
+| OK ボタン | 届く | - | 届く |
+| キャンセルボタン | - | 届く | 届く |
+| `handle.Close()`、`CloseAll` など、コードから閉じる | - | - | 届く |
+
+- `OkClicked` と `CancelClicked` は、ボタンを押した時点（閉じる前）に届く。`Closed` は、閉じるアニメーションが終わり、View を返却した後に届く。
+- ボタンを押すと、通知先が未登録でも閉じる。通知先で例外が出た場合は閉じない。背景のタップでは閉じない。
+- 開閉のアニメーション中は、ボタンへの入力をすべて無視する（選択中のボタンに届く Enter キーなども含む）。
+- `OkClicked` と `CancelClicked` には、`async` のラムダ式やメソッドを登録しない。最初の `await` で完了したとみなされ、処理の途中でダイアログが閉じる。
+- `SetContent` の3つの引数に既定値はない。null は `ArgumentNullException` になる。空文字は指定できる。
+- 渡された文字列を表示するだけなので、翻訳した文字列を渡す。表示中の言語の切り替えには追従しない。
+- 3つのテキストには、Localization のコンポーネント（`LocalizeStringEvent` など）を付けない。`SetContent` で設定した文言が上書きされる。
 
 ### 独自のダイアログ
 ```csharp
